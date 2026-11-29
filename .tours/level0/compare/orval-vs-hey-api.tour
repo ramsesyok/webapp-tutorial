@@ -60,7 +60,7 @@
       "file": "examples/level0/orval/src/places.ts",
       "pattern": "export function errorMessage",
       "title": "失敗したHTTP応答が画面へ届く経路",
-      "description": "Orval は `forceSuccessResponse` で非2xxを失敗扱いにし、エラーの `info` に本文、`status` にHTTPステータスを入れます。Hey API では生成した Query／Mutation 関数が Fetch クライアント側に `throwOnError` を渡すため、非2xxの本文が例外になります。画面は共通の `errorMessage` で本文の `message` を取り出します。ここでの `throwOnError` は Fetch クライアントの設定です。Query 失敗は画面の `isError`、保存失敗はフォームの `catch` で表示します。 [OrvalのFetch設定](https://orval.dev/docs/reference/configuration/output/#forcesuccessresponse)"
+      "description": "Orval は `forceSuccessResponse` で非2xxを失敗扱いにし、エラーの `info` に本文、`status` にHTTPステータスを入れます。Hey API では生成した Query／Mutation 関数が Fetch クライアント側に `throwOnError` を渡すため、非2xxの本文が例外になります。`errorMessage` は版ごとに書き、Orval版は `info.message`、本文がなければ `status` を表示に使います。Hey API版は例外になった本文の `message` を取り出します。ここでの `throwOnError` は Fetch クライアントの設定です。Query 失敗は画面の `isError`、保存失敗はフォームの `catch` で表示します。 [OrvalのFetch設定](https://orval.dev/docs/reference/configuration/output/#forcesuccessresponse)"
     },
     {
       "file": "examples/level0/orval/src/PlaceEditor.tsx",

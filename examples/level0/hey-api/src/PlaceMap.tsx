@@ -1,6 +1,7 @@
 import Alert from '@mui/material/Alert';
 import Feature from 'ol/Feature.js';
 import Map from 'ol/Map.js';
+import TileState from 'ol/TileState.js';
 import View from 'ol/View.js';
 import Point from 'ol/geom/Point.js';
 import VectorLayer from 'ol/layer/Vector.js';
@@ -68,8 +69,13 @@ export function PlaceMap(props: Props) {
       }),
     });
     mapRef.current = map;
-    tiles.on('tileloaderror', () => setTileError(true));
-    tiles.on('tileloadend', () => setTileError(false));
+    // ol-pmtiles 2.0.2は背景地図を取得できなくてもtileloaderrorイベントを出さないため、次の2か所で確かめる。
+    // 起動時に地図ファイルのヘッダーを取得できないと、タイルの読み込みが始まらない。
+    tiles.pmtiles_.getHeader().catch(() => setTileError(true));
+    // 取得に失敗したタイルは、tileloadendを出した直後にERROR状態へ変わる。状態が確定してから確かめる。
+    tiles.on('tileloadend', (event) => {
+      setTimeout(() => setTileError(event.tile.getState() === TileState.ERROR));
+    });
 
     map.on('singleclick', (event) => {
       if (useMapStore.getState().picking) {
