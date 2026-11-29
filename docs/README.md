@@ -4,7 +4,7 @@ JavaやC++などの開発経験があり、React公式クイックスタート�
 
 ## 学習資料
 
-空のフォルダーから開発する手順は、[レベル0のステップバイステップ・チュートリアル](tutorial/level0/README.md)にまとめている。下表のレベル別資料では、課題と完了条件を確認できる。
+初めて取り組む場合は、空のフォルダーからアプリを作る [レベル0チュートリアル](tutorial/level0/README.md) から始める。各レベルの課題と完了条件は、下の表から開ける。
 
 | レベル | 課題 | OpenAPI・実装例 |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ JavaやC++などの開発経験があり、React公式クイックスタート�
 | [3](level3.md) | ユーザー管理、担当拠点の認可、変更履歴 | [OpenAPI](../schema/level3/openapi.yaml)・[実装例](../examples/level3/README.md) |
 | [4](level4.md) | 担当エリアの描画・検証、編集競合 | [OpenAPI](../schema/level4/openapi.yaml)・[実装例](../examples/level4/README.md) |
 
-各レベルで、講師が配布する対応版のGoバックエンドとOpenAPI定義を使います。実装例はOrval版とHey API版で同じ操作を試せます。[OrvalとHey APIの技術比較](orval-hey-api-comparison.md)
+演習では、講師が配布する各レベルのGoバックエンドとOpenAPI定義を使う。バックエンドは自分のPCで起動する。実装例はOrval版とHey API版で同じ操作を試せる。
 
 ## バックエンドの起動
 

@@ -34,6 +34,8 @@ go.work.sum
 # .vscode/
 
 # Tutorial runtime files
+/docs/_site/
+/docs/.quarto/
 /dist/
 /places.sqlite
 /places.sqlite-*

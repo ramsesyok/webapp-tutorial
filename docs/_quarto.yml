@@ -1,0 +1,63 @@
+project:
+  type: website
+  render:
+    - README.md
+    - "level[0-4].md"
+    - tutorial/level0/README.md
+    - "tutorial/level0/[0-9][0-9]-*.md"
+
+lang: ja
+filters:
+  - quarto-html.lua
+
+website:
+  title: Webアプリ開発教材
+  site-url: https://ramsesyok.github.io/webapp-tutorial/
+  page-navigation: true
+  sidebar:
+    style: docked
+    search: true
+    collapse-level: 1
+    contents:
+      - { href: README.md, text: 教材と起動手順 }
+      - section: レベル0チュートリアル
+        contents:
+          - { href: tutorial/level0/README.md, text: はじめに・目次 }
+          - { href: tutorial/level0/01-backend.md, text: 01 バックエンドとAPI }
+          - { href: tutorial/level0/02-create-vite.md, text: 02 Viteでプロジェクトを作る }
+          - { href: tutorial/level0/03-minimal-project.md, text: 03 最小構成とビルド }
+          - { href: tutorial/level0/04-first-component.md, text: 04 JSXで画面を作る }
+          - { href: tutorial/level0/05-mui-layout.md, text: 05 MUIで画面を整える }
+          - { href: tutorial/level0/06-types-and-list.md, text: 06 型と一覧 }
+          - { href: tutorial/level0/07-state.md, text: 07 一覧で場所を選ぶ }
+          - { href: tutorial/level0/08-proxy.md, text: 08 開発サーバーのプロキシ }
+          - { href: tutorial/level0/09-fetch.md, text: 09 fetchで一覧を取得する }
+          - { href: tutorial/level0/10-tanstack-query.md, text: 10 TanStack Query }
+          - { href: tutorial/level0/11-orval.md, text: 11 APIクライアントの生成 }
+          - { href: tutorial/level0/12-map.md, text: 12 世界地図を表示する }
+          - { href: tutorial/level0/13-pins.md, text: 13 地図にピンを描く }
+          - { href: tutorial/level0/14-pin-click.md, text: 14 ピンで場所を選ぶ }
+          - { href: tutorial/level0/15-url-state.md, text: 15 選択をURLに持たせる }
+          - { href: tutorial/level0/16-search.md, text: 16 場所を検索する }
+          - { href: tutorial/level0/17-detail.md, text: 17 場所の詳細を取得する }
+          - { href: tutorial/level0/18-zustand.md, text: 18 地図で登録位置を選ぶ }
+          - { href: tutorial/level0/19-editor-form.md, text: 19 登録フォーム }
+          - { href: tutorial/level0/20-zod.md, text: 20 Zodで入力を検証する }
+          - { href: tutorial/level0/21-create.md, text: 21 場所を登録する }
+          - { href: tutorial/level0/22-update.md, text: 22 場所を編集する }
+          - { href: tutorial/level0/23-delete.md, text: 23 場所を削除する }
+          - { href: tutorial/level0/24-share-url.md, text: 24 URLを共有する }
+          - { href: tutorial/level0/25-finish.md, text: 25 ビルドして配信する }
+
+      - section: 演習課題
+        contents:
+          - { href: level0.md, text: レベル0 場所の管理とURL共有 }
+          - { href: level1.md, text: レベル1 地図とフォームの連動 }
+          - { href: level2.md, text: レベル2 ログインとセッション }
+          - { href: level3.md, text: レベル3 役割と担当範囲 }
+          - { href: level4.md, text: レベル4 担当エリアと編集競合 }
+
+format:
+  html:
+    toc: true
+    code-copy: true
