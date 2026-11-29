@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Error as ApiError } from './api/generated/places';
 
 const categorySchema = z.enum(['sightseeing', 'nature', 'food']);
 export type Category = z.infer<typeof categorySchema>;
@@ -44,14 +45,17 @@ export function getSelectedId(params: URLSearchParams) {
   return id <= 2147483647 ? id : undefined;
 }
 
+// Orvalの生成関数は非2xxの応答でErrorを投げ、本文をinfo、HTTPステータスをstatusに入れる。
+// 本文のない応答ではinfoが空のオブジェクトになるため、messageは省略可能として扱う。
+type OrvalHttpError = Error & { info?: Partial<ApiError>; status?: number };
+
 export function errorMessage(error: unknown) {
-  if (error && typeof error === 'object') {
-    // OrvalはHTTPエラーの本文をinfoに格納し、Hey APIの生成オプションは本文をthrowする。
-    const body = 'info' in error ? error.info : error;
-    if (body && typeof body === 'object' && 'message' in body && typeof body.message === 'string') {
-      return body.message;
-    }
-    if (error instanceof Error) return error.message;
-  }
-  return 'サーバーに接続できませんでした。';
+  if (!(error instanceof Error)) return 'サーバーに接続できませんでした。';
+  const { info, status } = error as OrvalHttpError;
+  // レベル0のAPIは、400と404の本文のmessageに理由を入れて返す。
+  if (typeof info?.message === 'string') return info.message;
+  // 本文のない応答（バックエンド停止中にViteのプロキシが返す502など）は、ステータスを示す。
+  if (status !== undefined) return `サーバーとの通信に失敗しました（HTTP ${status}）。`;
+  // fetch自体が失敗した場合は、ブラウザーが設定したmessageを示す。
+  return error.message || 'サーバーに接続できませんでした。';
 }

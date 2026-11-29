@@ -18,13 +18,13 @@
       "file": "examples/level0/orval/src/places.ts",
       "pattern": "export function errorMessage",
       "title": "エラーの内容を画面表示につなぐ",
-      "description": "Orval の Fetch 設定は HTTP の非2xxを失敗として扱います。`errorMessage` は `info` やエラーに含まれる `message` を読み取り、取得できなければ既定の表示を返します。0件の応答は成功なので、この処理には入りません。"
+      "description": "Orval の Fetch 設定は HTTP の非2xxを失敗として扱います。生成関数は非2xxで `Error` を投げ、本文を `info`、HTTPステータスを `status` に入れます。`errorMessage` は `info.message` を優先し、本文のない応答ではステータスを、通信自体の失敗ではエラーの `message` を表示します。0件の応答は成功なので、この処理には入りません。"
     },
     {
       "file": "examples/level0/orval/src/PlaceMap.tsx",
-      "pattern": "tiles\\.on\\('tileloaderror'",
+      "pattern": "tiles\\.pmtiles_\\.getHeader\\(\\)",
       "title": "地図の警告と一覧のエラーを見分ける",
-      "description": "背景地図の取得エラーは OpenLayers のイベントで扱い、地図内に警告が出ます。場所一覧とは別のリクエストです。Network で `/map/world.pmtiles` と `/api/places` を見分けましょう。"
+      "description": "背景地図の取得エラーは地図内の警告で示します。`ol-pmtiles` 2.0.2 は取得に失敗しても `tileloaderror` を出さないため、起動時のヘッダー取得の失敗と、`tileloadend` 後のタイルの `ERROR` 状態を確かめています。場所一覧とは別のリクエストです。Network で `/map/world.pmtiles` と `/api/places` を見分けましょう。バックエンドを止めて地図を拡大すると警告が出て、再起動後に拡大し直すと消えます。"
     },
     {
       "file": "examples/level0/orval/src/App.tsx",

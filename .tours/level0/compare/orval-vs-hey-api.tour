@@ -48,7 +48,7 @@
       "file": "examples/level0/orval/src/api/use-places.ts",
       "pattern": "const invalidateLists = \\(\\) => client\\.invalidateQueries",
       "title": "キャッシュの一致条件を比較する ― Orval",
-      "description": "`getListPlacesQueryKey()` が返す `['/api/places']` は、検索条件を含む `['/api/places', filters]` にも部分一致します。更新時は対象 ID の `getGetPlaceQueryKey(id)` に `exact: true` を指定し、一覧と詳細を `Promise.all` で無効化します。削除時は同じ詳細キーを `removeQueries` で取り除き、一覧を無効化します。"
+      "description": "`getListPlacesQueryKey()` が返す `['/api/places']` は、検索条件を含む `['/api/places', filters]` にも部分一致します。更新時は対象 ID の `getGetPlaceQueryKey(id)` に `exact: true` を指定し、一覧と詳細を `Promise.all` で無効化します。削除時は一覧だけを無効化します。詳細は `usePlace` の `gcTime: 0` により、選択を外した時点でキャッシュから消えます。"
     },
     {
       "file": "examples/level0/hey-api/src/api/use-places.ts",
@@ -60,7 +60,7 @@
       "file": "examples/level0/orval/src/places.ts",
       "pattern": "export function errorMessage",
       "title": "失敗したHTTP応答が画面へ届く経路",
-      "description": "Orval は `forceSuccessResponse` で非2xxを失敗扱いにし、エラーの `info` に本文、`status` にHTTPステータスを入れます。Hey API では生成した Query／Mutation 関数が Fetch クライアント側に `throwOnError` を渡すため、非2xxの本文が例外になります。画面は共通の `errorMessage` で本文の `message` を取り出します。ここでの `throwOnError` は Fetch クライアントの設定です。Query 失敗は画面の `isError`、保存失敗はフォームの `catch` で表示します。 [OrvalのFetch設定](https://orval.dev/docs/reference/configuration/output/#forcesuccessresponse)"
+      "description": "Orval は `forceSuccessResponse` で非2xxを失敗扱いにし、エラーの `info` に本文、`status` にHTTPステータスを入れます。Hey API では生成した Query／Mutation 関数が Fetch クライアント側に `throwOnError` を渡すため、非2xxの本文が例外になります。`errorMessage` は版ごとに書き、Orval版は `info.message`、本文がなければ `status` を表示に使います。Hey API版は例外になった本文の `message` を取り出します。ここでの `throwOnError` は Fetch クライアントの設定です。Query 失敗は画面の `isError`、保存失敗はフォームの `catch` で表示します。 [OrvalのFetch設定](https://orval.dev/docs/reference/configuration/output/#forcesuccessresponse)"
     },
     {
       "file": "examples/level0/orval/src/PlaceEditor.tsx",
