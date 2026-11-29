@@ -81,7 +81,7 @@
 | [20](20-zod.md) | Zodで入力を検証する | Zod のスキーマ、`safeParse` |
 | [21](21-create.md) | 場所を登録する | ミューテーション、`invalidateQueries` |
 | [22](22-update.md) | 場所を編集する | 判別可能な共用体 |
-| [23](23-delete.md) | 確認してから場所を削除する | `finally` による後始末の共通化、`removeQueries`、確認のダイアログ |
+| [23](23-delete.md) | 確認してから場所を削除する | `finally` による後始末の共通化、`gcTime`、確認のダイアログ |
 | [24](24-share-url.md) | 表示中の場所のURLを共有する | クリップボード API |
 | [25](25-finish.md) | ビルドしてバックエンドから配信する | 本番用のビルドの配信、完成形との比較 |
 

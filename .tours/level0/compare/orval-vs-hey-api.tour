@@ -48,7 +48,7 @@
       "file": "examples/level0/orval/src/api/use-places.ts",
       "pattern": "const invalidateLists = \\(\\) => client\\.invalidateQueries",
       "title": "キャッシュの一致条件を比較する ― Orval",
-      "description": "`getListPlacesQueryKey()` が返す `['/api/places']` は、検索条件を含む `['/api/places', filters]` にも部分一致します。更新時は対象 ID の `getGetPlaceQueryKey(id)` に `exact: true` を指定し、一覧と詳細を `Promise.all` で無効化します。削除時は同じ詳細キーを `removeQueries` で取り除き、一覧を無効化します。"
+      "description": "`getListPlacesQueryKey()` が返す `['/api/places']` は、検索条件を含む `['/api/places', filters]` にも部分一致します。更新時は対象 ID の `getGetPlaceQueryKey(id)` に `exact: true` を指定し、一覧と詳細を `Promise.all` で無効化します。削除時は一覧だけを無効化します。詳細は `usePlace` の `gcTime: 0` により、選択を外した時点でキャッシュから消えます。"
     },
     {
       "file": "examples/level0/hey-api/src/api/use-places.ts",
