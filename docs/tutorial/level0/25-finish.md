@@ -44,14 +44,14 @@
    computing gzip size...
    dist/index.html                     0.43 kB │ gzip:   0.32 kB
    dist/assets/index-Ct_jQ3lP.css      7.26 kB │ gzip:   2.08 kB
-   dist/assets/index-Dc2uLCG-.js   1,029.75 kB │ gzip: 313.24 kB
+   dist/assets/index-BSu21v5q.js   1,029.77 kB │ gzip: 313.24 kB
 
    [plugin builtin:vite-reporter]
    (!) Some chunks are larger than 500 kB after minification. Consider:
    - Using dynamic import() to code-split the application
    - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
    - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-   ✓ built in 461ms
+   ✓ built in 1.08s
    ```
 
    ファイル名の英数字と、かかった時間は、実行するたびに変わる。
@@ -75,7 +75,7 @@
        index.html
        assets/
          index-Ct_jQ3lP.css
-         index-Dc2uLCG-.js
+         index-BSu21v5q.js
    ```
 
 ### 実行して確認する

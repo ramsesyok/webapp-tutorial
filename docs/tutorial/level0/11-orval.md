@@ -226,7 +226,10 @@
    > vite
    ```
 
-2. `http://127.0.0.1:5173/` を開く。これまでと同じく3件が表示される。Network タブで、`places` へのリクエストが1回送られていることを確認する。
+2. `http://127.0.0.1:5173/` を開き、開発者ツールの **Network** タブで記録を消してから再読み込みする。`GET /api/places` のうちステータスが `200` の行を選ぶ。**Response** の初期データ3件の名前と、画面の一覧に並ぶ名前が一致すれば成功である。
+
+   開発時は、同じパスに中断（canceled）と表示された行が並ぶことがある。ステップ10の手書きの `fetchPlaces` と違い、生成した取得処理は通信の中断を伝える信号（AbortSignal）を `fetch` に渡す。StrictMode の確認で画面が取得結果の購読をいったん解除すると、最初の取得が中断され、次の取得が完了することがある。
+
 3. バックエンドを止めて再読み込みする。「サーバーとの通信に失敗しました（HTTP 502）。」と「再試行」ボタンが表示される。バックエンドを起動し直して「再試行」を押すと、一覧に戻る。
 4. `src/api/generated/places.ts` を開き、`export type PlaceSummary`、`export const listPlaces`、`export function useListPlaces` を探す。OpenAPI定義の `PlaceSummary` スキーマと `listPlaces` 操作から作られている。
 
@@ -236,6 +239,28 @@
 5. `npx tsc --noEmit` と `npm run build` が通ることを確認する。`npm run build` も、`prebuild` で生成してからビルドする。
 
 ### コードの解説
+
+**同じ3件を、今はどのコードが届けているか。** バックエンドを止めて再読み込みしても3件を表示できるのは、どの段階だろう。また、ステップ10から11に進んだとき、取得中や失敗の状態を管理する担当は変わっただろうか。一覧の名前を描く `places.map(...)` が受け取る配列を、表でたどってみよう。
+
+| ステップ | 一覧データの入手先 | 読み込み中・失敗を表示するための値 |
+|---|---|---|
+| [6 仮データ](06-types-and-list.md) | `App.tsx` の固定配列 `samplePlaces` | 配列は最初からあるので、通信を待つ表示は不要 |
+| [9 手書きのfetch](09-fetch.md) | `loadPlaces` が `GET /api/places` のJSONを読み、`setPlaces` に渡す | 同じ関数で `loading` と `loadError` を更新する |
+| [10 TanStack Query](10-tanstack-query.md) | 手書きの `fetchPlaces` が同じGETを送り、配列を返す | `useQuery` が取得を管理し、画面は `list.isPending` や `list.isError` を読む |
+| 11 Orval | 手書きの `usePlaces` が生成フック `useListPlaces` を呼ぶ。生成された `listPlaces` が同じGETを送る | 引き続きTanStack Queryが状態を管理する。画面は同じ値で表示を切り替える |
+
+> **Hey API版の場合**
+>
+> 表の最後の段階では、手書きの `usePlaces` が生成関数 `listPlacesOptions()` を呼び、戻り値の設定を `useQuery` に渡す。取得状態を管理するのは、こちらもTanStack Queryである。
+
+「一覧での名前の見せ方を変える」と「配布されたAPI定義で一覧の取得先が変わる」では、最初に見るファイルはどれだろう。
+
+<details>
+<summary>コードと照合する</summary>
+
+見せ方は `App.tsx` の `places.map(...)` 内にある。取得先は配布された `schema/openapi.yaml` で確認する。定義が更新されたらクライアントを再生成し、手書きの `src/api/use-places.ts` が画面に渡す値を確認する。
+
+</details>
 
 **`orval.config.ts` の設定。**
 
