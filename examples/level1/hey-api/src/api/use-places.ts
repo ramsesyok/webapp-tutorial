@@ -20,6 +20,9 @@ export function usePlace(id: number | undefined) {
   return useQuery({
     ...getPlaceOptions({ path: { placeId: id ?? 0 } }),
     enabled: id !== undefined,
+    // 選択を外した場所の詳細は、すぐにキャッシュから消す（gcTimeの既定値は5分）。
+    // 削除した場所のURLへブラウザーの「戻る」で移ったとき、古い詳細を表示せずに取得し直し、見つからないことを表示するため。
+    gcTime: 0,
   });
 }
 
@@ -53,7 +56,8 @@ export function usePlaceMutations() {
     },
     async remove(id: number) {
       await remove.mutateAsync({ path: { placeId: id } });
-      client.removeQueries({ queryKey: getPlaceQueryKey({ path: { placeId: id } }), exact: true });
+      // 削除した場所の詳細キャッシュは、ここでは消さない。まだ選択中なので、消すとTanStack Queryが詳細を再取得して404になる。
+      // 呼び出し側が選択を外すと、usePlaceのgcTime: 0によってキャッシュから消える。
       await invalidateLists();
     },
   };
