@@ -1,4 +1,5 @@
 import Map from 'ol/Map.js';
+import TileState from 'ol/TileState.js';
 import View from 'ol/View.js';
 import type BaseLayer from 'ol/layer/Base.js';
 import VectorTileLayer from 'ol/layer/VectorTile.js';
@@ -19,8 +20,13 @@ export function createBackgroundMap(target: HTMLElement, layers: BaseLayer[], on
     url: new URL('/map/world.pmtiles', window.location.origin).href,
     wrapX: false,
   });
-  tiles.on('tileloaderror', () => onTileError(true));
-  tiles.on('tileloadend', () => onTileError(false));
+  // ol-pmtiles 2.0.2は背景地図を取得できなくてもtileloaderrorイベントを出さないため、次の2か所で確かめる。
+  // 起動時に地図ファイルのヘッダーを取得できないと、タイルの読み込みが始まらない。
+  tiles.pmtiles_.getHeader().catch(() => onTileError(true));
+  // 取得に失敗したタイルは、tileloadendを出した直後にERROR状態へ変わる。状態が確定してから確かめる。
+  tiles.on('tileloadend', (event) => {
+    setTimeout(() => onTileError(event.tile.getState() === TileState.ERROR));
+  });
   const background = new VectorTileLayer({
     source: tiles,
     style: (feature) => {
