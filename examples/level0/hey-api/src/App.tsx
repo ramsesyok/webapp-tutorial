@@ -243,7 +243,7 @@ export function App() {
                     <Button size="small" color="error" onClick={() => { setDeleteError(''); setToDelete(detail.data); }}>削除</Button>
                     <Button size="small" startIcon={<ContentCopyRounded />} onClick={copyLink}>URLをコピー</Button>
                   </Stack>
-                  {shareUrl && <TextField label="共有URL" size="small" value={shareUrl} onFocus={(e) => e.target.select()}
+                  {shareUrl === window.location.href && <TextField label="共有URL" size="small" value={shareUrl} onFocus={(e) => e.target.select()}
                     slotProps={{ input: { readOnly: true } }} />}
                 </Stack>
               )}
