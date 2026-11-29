@@ -1,0 +1,46 @@
+project:
+  type: website
+  render:
+    - README.md
+    - "[0-9][0-9]-*.md"
+
+lang: ja
+
+website:
+  title: レベル0チュートリアル
+  page-navigation: true
+  sidebar:
+    style: docked
+    search: true
+    contents:
+      - { href: README.md, text: はじめに・目次 }
+      - { href: 01-backend.md, text: 01 バックエンドとAPI }
+      - { href: 02-create-vite.md, text: 02 Viteでプロジェクトを作る }
+      - { href: 03-minimal-project.md, text: 03 最小構成とビルド }
+      - { href: 04-first-component.md, text: 04 JSXで画面を作る }
+      - { href: 05-mui-layout.md, text: 05 MUIで画面を整える }
+      - { href: 06-types-and-list.md, text: 06 型と一覧 }
+      - { href: 07-state.md, text: 07 一覧で場所を選ぶ }
+      - { href: 08-proxy.md, text: 08 開発サーバーのプロキシ }
+      - { href: 09-fetch.md, text: 09 fetchで一覧を取得する }
+      - { href: 10-tanstack-query.md, text: 10 TanStack Query }
+      - { href: 11-orval.md, text: 11 APIクライアントの生成 }
+      - { href: 12-map.md, text: 12 世界地図を表示する }
+      - { href: 13-pins.md, text: 13 地図にピンを描く }
+      - { href: 14-pin-click.md, text: 14 ピンで場所を選ぶ }
+      - { href: 15-url-state.md, text: 15 選択をURLに持たせる }
+      - { href: 16-search.md, text: 16 場所を検索する }
+      - { href: 17-detail.md, text: 17 場所の詳細を取得する }
+      - { href: 18-zustand.md, text: 18 地図で登録位置を選ぶ }
+      - { href: 19-editor-form.md, text: 19 登録フォーム }
+      - { href: 20-zod.md, text: 20 Zodで入力を検証する }
+      - { href: 21-create.md, text: 21 場所を登録する }
+      - { href: 22-update.md, text: 22 場所を編集する }
+      - { href: 23-delete.md, text: 23 場所を削除する }
+      - { href: 24-share-url.md, text: 24 URLを共有する }
+      - { href: 25-finish.md, text: 25 ビルドして配信する }
+
+format:
+  html:
+    toc: true
+    code-copy: true
