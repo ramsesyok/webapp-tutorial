@@ -46,6 +46,8 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 **完了条件**　A→B→CをA→C→Bに変えると地図と一覧が同期し、再読み込み後も順序が残る。申請中の経路変更はAPIでも拒否され、差し戻された計画は再編集できる。詳細から承認履歴をたどれる。
 
+[レベル5のバックエンド確認手順](docs/level5-backend.md)にAPI契約とSwagger UIでの操作を記載する。
+
 ### レベル6　担当変更と承認結果をSSEで通知する
 
 サーバーからの一方向通知を `EventSource` で購読する。通知に含まれる対象IDを使って最新状態をAPIから取得し、通知をクリックすると対象の詳細を開く。描画中の下書きがある場合は変更を知らせる。
@@ -72,7 +74,7 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 ## レベルごとのバックエンド改修プラン（講師向け）
 
-**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分で、レベル5以降のバックエンドは計画段階である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜4のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
+**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分で、レベル6以降のバックエンドは計画段階である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜5のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)、[レベル5](schema/level5/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
 
 各ZIPには該当タグから作った実行ファイル、README、`schema/openapi.yaml` を同梱する。各版のOpenAPIからGoコードを生成し、Swagger UIにもその版の定義を載せる。先の課題専用のAPI・テーブルは、その課題を導入する版で追加する。実行ファイルは版別のフォルダで起動し、各レベルの初期データでSQLiteを作成する。以下のAPI例は共通の接頭辞 `/api` を省略している。
 

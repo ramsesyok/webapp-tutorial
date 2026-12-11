@@ -179,40 +179,83 @@ func TestAreaSPAEntry(t *testing.T) {
 	}
 }
 
-func TestLevel3DatabaseMigration(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "areas.sqlite")
-	previous, err := openDatabase(path, testPassword)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, prepareErr := previous.Exec(`
-		INSERT INTO users (id, login_id, password_salt, password_hash, role)
-		VALUES (2, '担当者', X'00', X'00', 'assignee');
-		UPDATE places SET assignee_id = 2 WHERE id = 1;
-		INSERT INTO assignment_history (place_id, new_assignee_id, actor_id, changed_at)
-		VALUES (1, 2, 1, '2026-01-01T00:00:00Z');
-		DROP TABLE areas;
-		PRAGMA user_version = 3;
-	`)
-	previous.Close()
-	if prepareErr != nil {
-		t.Fatal(prepareErr)
-	}
-	migrated, err := openDatabase(path, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer migrated.Close()
-	for query, want := range map[string]int{
-		"PRAGMA user_version":                                             4,
-		"SELECT count(*) FROM areas":                                      0,
-		"SELECT assignee_id FROM places WHERE id = 1":                     2,
-		"SELECT count(*) FROM users WHERE id = 2 AND role = 'assignee'":   1,
-		"SELECT new_assignee_id FROM assignment_history WHERE place_id=1": 2,
-	} {
-		var got int
-		if err := migrated.QueryRow(query).Scan(&got); err != nil || got != want {
-			t.Fatalf("%s: want %d, got %d (%v)", query, want, got, err)
-		}
+func TestAreaAndAuditHistoryMigration(t *testing.T) {
+	for _, version := range []int{3, 4} {
+		t.Run(fmt.Sprintf("level%d", version), func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "areas.sqlite")
+			previous, err := openDatabase(path, testPassword)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, prepareErr := previous.Exec(`
+				DROP TABLE audit_history;
+				DROP TABLE route_plan_stops;
+				DROP TABLE route_plans;
+				CREATE TABLE assignment_history (
+					id INTEGER PRIMARY KEY,
+					place_id INTEGER NOT NULL,
+					previous_assignee_id INTEGER REFERENCES users(id),
+					new_assignee_id INTEGER REFERENCES users(id),
+					actor_id INTEGER NOT NULL REFERENCES users(id),
+					changed_at TEXT NOT NULL
+				);
+				INSERT INTO users (id, login_id, password_salt, password_hash, role)
+				VALUES (2, 'berlin', X'00', X'00', 'assignee');
+				UPDATE places SET assignee_id = 2 WHERE id = 1;
+				INSERT INTO assignment_history (id, place_id, new_assignee_id, actor_id, changed_at)
+				VALUES (7, 1, 2, 1, '2026-01-01T00:00:00Z');
+			`)
+			if prepareErr == nil {
+				if version == 3 {
+					_, prepareErr = previous.Exec("DROP TABLE areas; PRAGMA user_version = 3")
+				} else {
+					_, prepareErr = previous.Exec(`
+						INSERT INTO areas (name, assignee_id, geometry, version)
+						VALUES ('ベルリン', 2, '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}', 4);
+						PRAGMA user_version = 4;
+					`)
+				}
+			}
+			previous.Close()
+			if prepareErr != nil {
+				t.Fatal(prepareErr)
+			}
+
+			migrated, err := openDatabase(path, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer migrated.Close()
+			handler, err := newHandler(migrated, fstest.MapFS{}, []string{testViteOrigin}, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			admin := loginForTest(t, handler, nil)
+
+			var currentVersion int
+			if err := migrated.QueryRow("PRAGMA user_version").Scan(&currentVersion); err != nil || currentVersion != 5 {
+				t.Fatalf("want database version 5, got %d (%v)", currentVersion, err)
+			}
+			var history []AssignmentChange
+			readAPIResponse(t, apiRequest(handler, "GET", "/api/places/1/assignment-history", "", "", admin), http.StatusOK, &history)
+			if len(history) != 1 || history[0].Id != 7 || history[0].NewAssigneeLoginId == nil ||
+				*history[0].NewAssigneeLoginId != "berlin" || history[0].ActorLoginId != initialLoginID {
+				t.Fatalf("unexpected migrated history: %+v", history)
+			}
+			if version == 3 {
+				var areas []Area
+				readAPIResponse(t, apiRequest(handler, "GET", "/api/areas", "", "", admin), http.StatusOK, &areas)
+				if len(areas) != 0 {
+					t.Fatalf("unexpected migrated areas: %+v", areas)
+				}
+			} else {
+				var area Area
+				response := apiRequest(handler, "GET", "/api/areas/1", "", "", admin)
+				readAPIResponse(t, response, http.StatusOK, &area)
+				if area.Name != "ベルリン" || area.AssigneeId != 2 || response.Header().Get("ETag") != `"area-1-v4"` {
+					t.Fatalf("unexpected migrated area: %+v, %v", area, response.Header())
+				}
+			}
+		})
 	}
 }

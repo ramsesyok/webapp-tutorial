@@ -62,7 +62,7 @@ func main() {
 }
 
 func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bool) (http.Handler, error) {
-	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel4)
+	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel5)
 	if err != nil {
 		return nil, fmt.Errorf("load OpenAPI: %w", err)
 	}
@@ -83,7 +83,14 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 		sessionAPI
 		userAPI
 		areaAPI
-	}{placeAPI: placeAPI{db: db}, sessionAPI: session, userAPI: userAPI{db: db}, areaAPI: areaAPI{db: db}}
+		routePlanAPI
+	}{
+		placeAPI:     placeAPI{db: db},
+		sessionAPI:   session,
+		userAPI:      userAPI{db: db},
+		areaAPI:      areaAPI{db: db},
+		routePlanAPI: routePlanAPI{db: db},
+	}
 	apiRoutes := HandlerWithOptions(api, StdHTTPServerOptions{
 		BaseURL:     "/api",
 		Middlewares: []MiddlewareFunc{validate},
@@ -103,7 +110,7 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 	})
 	mux.HandleFunc("GET /swagger/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
-		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel4))
+		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel5))
 	})
 	mux.Handle("GET /swagger/", v5emb.New(spec.Info.Title, "/swagger/openapi.yaml", "/swagger/"))
 	mux.Handle("/", spaHandler(dist))

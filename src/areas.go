@@ -99,7 +99,7 @@ func (api areaAPI) CreateArea(w http.ResponseWriter, r *http.Request) {
 		RETURNING id, name, assignee_id, geometry, version
 	`, input.Name, geometry, input.AssigneeId, Assignee))
 	if errors.Is(err, sql.ErrNoRows) {
-		invalidAreaField(w, "assigneeId", "有効な担当者を選んでください。")
+		invalidInputField(w, "assigneeId", "有効な担当者を選んでください。")
 		return
 	}
 	if err != nil {
@@ -160,7 +160,7 @@ func (api areaAPI) UpdateArea(w http.ResponseWriter, r *http.Request, id AreaId,
 			return
 		}
 		if !activeAssignee {
-			invalidAreaField(w, "assigneeId", "有効な担当者を選んでください。")
+			invalidInputField(w, "assigneeId", "有効な担当者を選んでください。")
 			return
 		}
 	}
@@ -192,7 +192,7 @@ func readAreaInput(w http.ResponseWriter, r *http.Request) (AreaInput, string, b
 		return AreaInput{}, "", false
 	}
 	if message := polygonError(input.Geometry); message != "" {
-		invalidAreaField(w, "geometry", message)
+		invalidInputField(w, "geometry", message)
 		return AreaInput{}, "", false
 	}
 	geometry, err := json.Marshal(input.Geometry)
@@ -219,12 +219,5 @@ func areaReadError(w http.ResponseWriter, err error) {
 func areaConflict(w http.ResponseWriter) {
 	writeJSON(w, http.StatusPreconditionFailed, Error{
 		Code: AreaVersionMismatch, Message: "別の画面でこのエリアが更新されました。",
-	})
-}
-
-func invalidAreaField(w http.ResponseWriter, field, message string) {
-	fields := map[string]string{field: message}
-	writeJSON(w, http.StatusBadRequest, Error{
-		Code: INVALIDINPUT, Message: "入力内容を確認してください。", FieldErrors: &fields,
 	})
 }

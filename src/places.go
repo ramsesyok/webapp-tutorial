@@ -159,7 +159,26 @@ func (api placeAPI) DeletePlace(w http.ResponseWriter, r *http.Request, id Place
 	if !requireAdmin(w, r) {
 		return
 	}
-	result, err := api.db.ExecContext(r.Context(), "DELETE FROM places WHERE id = ?", id)
+	ctx := r.Context()
+	tx, err := api.db.BeginTx(ctx, nil)
+	if err != nil {
+		databaseError(w, err)
+		return
+	}
+	defer tx.Rollback()
+
+	var inRoutePlan bool
+	if err := tx.QueryRowContext(ctx, `
+		SELECT EXISTS(SELECT 1 FROM route_plan_stops WHERE place_id = ?)
+	`, id).Scan(&inRoutePlan); err != nil {
+		databaseError(w, err)
+		return
+	}
+	if inRoutePlan {
+		writeJSON(w, http.StatusConflict, Error{Code: PLACEINROUTEPLAN, Message: "巡回計画で使用中の拠点は削除できません。"})
+		return
+	}
+	result, err := tx.ExecContext(ctx, "DELETE FROM places WHERE id = ?", id)
 	if err != nil {
 		databaseError(w, err)
 		return
@@ -171,6 +190,10 @@ func (api placeAPI) DeletePlace(w http.ResponseWriter, r *http.Request, id Place
 	}
 	if deleted == 0 {
 		databaseError(w, sql.ErrNoRows)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		databaseError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
