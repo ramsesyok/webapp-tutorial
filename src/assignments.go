@@ -63,7 +63,7 @@ func (api placeAPI) SetPlaceAssignee(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO assignment_history (place_id, previous_assignee_id, new_assignee_id, actor_id, changed_at)
+		INSERT INTO audit_history (place_id, previous_assignee_id, new_assignee_id, actor_id, changed_at)
 		VALUES (?, ?, ?, ?, ?)
 	`, id, previous, next, requestSession(r).user.Id, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
 		databaseError(w, err)
@@ -92,7 +92,7 @@ func (api placeAPI) ListAssignmentHistory(w http.ResponseWriter, r *http.Request
 	}
 	rows, err := tx.QueryContext(ctx, `
 		SELECT history.id, previous.login_id, next.login_id, actor.login_id, history.changed_at
-		FROM assignment_history AS history
+		FROM audit_history AS history
 		LEFT JOIN users AS previous ON previous.id = history.previous_assignee_id
 		LEFT JOIN users AS next ON next.id = history.new_assignee_id
 		JOIN users AS actor ON actor.id = history.actor_id

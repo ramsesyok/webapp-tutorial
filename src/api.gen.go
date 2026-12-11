@@ -32,16 +32,27 @@ const (
 
 // Defines values for ErrorCode.
 const (
-	AREANOTFOUND        ErrorCode = "AREA_NOT_FOUND"
-	AreaVersionMismatch ErrorCode = "area_version_mismatch"
-	FORBIDDEN           ErrorCode = "FORBIDDEN"
-	INVALIDCREDENTIALS  ErrorCode = "INVALID_CREDENTIALS"
-	INVALIDINPUT        ErrorCode = "INVALID_INPUT"
-	INVALIDORIGIN       ErrorCode = "INVALID_ORIGIN"
-	LOGINIDTAKEN        ErrorCode = "LOGIN_ID_TAKEN"
-	PLACENOTFOUND       ErrorCode = "PLACE_NOT_FOUND"
-	UNAUTHENTICATED     ErrorCode = "UNAUTHENTICATED"
-	USERNOTFOUND        ErrorCode = "USER_NOT_FOUND"
+	AREANOTFOUND             ErrorCode = "AREA_NOT_FOUND"
+	AreaVersionMismatch      ErrorCode = "area_version_mismatch"
+	FORBIDDEN                ErrorCode = "FORBIDDEN"
+	INVALIDCREDENTIALS       ErrorCode = "INVALID_CREDENTIALS"
+	INVALIDINPUT             ErrorCode = "INVALID_INPUT"
+	INVALIDORIGIN            ErrorCode = "INVALID_ORIGIN"
+	LOGINIDTAKEN             ErrorCode = "LOGIN_ID_TAKEN"
+	PLACEINROUTEPLAN         ErrorCode = "PLACE_IN_ROUTE_PLAN"
+	PLACENOTFOUND            ErrorCode = "PLACE_NOT_FOUND"
+	ROUTEPLANNOTFOUND        ErrorCode = "ROUTE_PLAN_NOT_FOUND"
+	RoutePlanStateConflict   ErrorCode = "route_plan_state_conflict"
+	RoutePlanVersionMismatch ErrorCode = "route_plan_version_mismatch"
+	UNAUTHENTICATED          ErrorCode = "UNAUTHENTICATED"
+	USERNOTFOUND             ErrorCode = "USER_NOT_FOUND"
+)
+
+// Defines values for RoutePlanStatus.
+const (
+	Approved  RoutePlanStatus = "approved"
+	Draft     RoutePlanStatus = "draft"
+	Submitted RoutePlanStatus = "submitted"
 )
 
 // Defines values for UserRole.
@@ -215,6 +226,67 @@ type PlaceSummary struct {
 	Name string `json:"name"`
 }
 
+// RoutePlan defines model for RoutePlan.
+type RoutePlan struct {
+	CreatorId UserId `json:"creatorId"`
+
+	// History 成功した状態遷移を新しい順に返します。
+	History []RoutePlanChange `json:"history"`
+	Id      RoutePlanId       `json:"id"`
+	Name    RoutePlanName     `json:"name"`
+
+	// PlaceIds 訪問順の拠点ID。重複は不可。下書きでは空の配列も指定できます。
+	PlaceIds RoutePlanPlaceIds `json:"placeIds"`
+
+	// Status 下書き（draft）、申請中（submitted）、承認済み（approved）。
+	Status RoutePlanStatus `json:"status"`
+}
+
+// RoutePlanChange defines model for RoutePlanChange.
+type RoutePlanChange struct {
+	ActorLoginId string    `json:"actorLoginId"`
+	ChangedAt    time.Time `json:"changedAt"`
+
+	// NewStatus 下書き（draft）、申請中（submitted）、承認済み（approved）。
+	NewStatus RoutePlanStatus `json:"newStatus"`
+
+	// PreviousStatus 下書き（draft）、申請中（submitted）、承認済み（approved）。
+	PreviousStatus RoutePlanStatus `json:"previousStatus"`
+}
+
+// RoutePlanETag defines model for RoutePlanETag.
+type RoutePlanETag = string
+
+// RoutePlanId defines model for RoutePlanId.
+type RoutePlanId = int32
+
+// RoutePlanInput defines model for RoutePlanInput.
+type RoutePlanInput struct {
+	Name RoutePlanName `json:"name"`
+
+	// PlaceIds 訪問順の拠点ID。重複は不可。下書きでは空の配列も指定できます。
+	PlaceIds RoutePlanPlaceIds `json:"placeIds"`
+}
+
+// RoutePlanName defines model for RoutePlanName.
+type RoutePlanName = string
+
+// RoutePlanPlaceIds 訪問順の拠点ID。重複は不可。下書きでは空の配列も指定できます。
+type RoutePlanPlaceIds = []PlaceId
+
+// RoutePlanStatus 下書き（draft）、申請中（submitted）、承認済み（approved）。
+type RoutePlanStatus string
+
+// RoutePlanSummary defines model for RoutePlanSummary.
+type RoutePlanSummary struct {
+	CreatorId UserId        `json:"creatorId"`
+	Id        RoutePlanId   `json:"id"`
+	Name      RoutePlanName `json:"name"`
+
+	// Status 下書き（draft）、申請中（submitted）、承認済み（approved）。
+	Status RoutePlanStatus `json:"status"`
+}
+
 // User defines model for User.
 type User struct {
 	Active  bool   `json:"active"`
@@ -230,6 +302,9 @@ type UserId = int64
 
 // UserRole admin は管理者、assignee は担当者。
 type UserRole string
+
+// RoutePlanIfMatch defines model for RoutePlanIfMatch.
+type RoutePlanIfMatch = RoutePlanETag
 
 // AreaNotFound defines model for AreaNotFound.
 type AreaNotFound = Error
@@ -252,8 +327,26 @@ type InvalidOrigin = Error
 // InvalidPlaceInput defines model for InvalidPlaceInput.
 type InvalidPlaceInput = Error
 
+// InvalidRoutePlanInput defines model for InvalidRoutePlanInput.
+type InvalidRoutePlanInput = Error
+
 // NotFound defines model for NotFound.
 type NotFound = Error
+
+// PlaceInRoutePlanResponse defines model for PlaceInRoutePlanResponse.
+type PlaceInRoutePlanResponse = Error
+
+// RoutePlanNotFoundResponse defines model for RoutePlanNotFoundResponse.
+type RoutePlanNotFoundResponse = Error
+
+// RoutePlanStateConflictResponse defines model for RoutePlanStateConflictResponse.
+type RoutePlanStateConflictResponse = Error
+
+// RoutePlanVersionMismatchResponse defines model for RoutePlanVersionMismatchResponse.
+type RoutePlanVersionMismatchResponse = Error
+
+// RoutePlanWithETag defines model for RoutePlanWithETag.
+type RoutePlanWithETag = RoutePlan
 
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
@@ -277,6 +370,30 @@ type ListPlacesParams struct {
 	Category *Category `form:"category,omitempty" json:"category,omitempty"`
 }
 
+// UpdateRoutePlanParams defines parameters for UpdateRoutePlan.
+type UpdateRoutePlanParams struct {
+	// IfMatch 詳細または直前の書き込みレスポンスの ETag をそのまま指定します。版が古い場合は状態の確認より先に 412 を返します。
+	IfMatch RoutePlanIfMatch `json:"If-Match"`
+}
+
+// ApproveRoutePlanParams defines parameters for ApproveRoutePlan.
+type ApproveRoutePlanParams struct {
+	// IfMatch 詳細または直前の書き込みレスポンスの ETag をそのまま指定します。版が古い場合は状態の確認より先に 412 を返します。
+	IfMatch RoutePlanIfMatch `json:"If-Match"`
+}
+
+// ReturnRoutePlanParams defines parameters for ReturnRoutePlan.
+type ReturnRoutePlanParams struct {
+	// IfMatch 詳細または直前の書き込みレスポンスの ETag をそのまま指定します。版が古い場合は状態の確認より先に 412 を返します。
+	IfMatch RoutePlanIfMatch `json:"If-Match"`
+}
+
+// SubmitRoutePlanParams defines parameters for SubmitRoutePlan.
+type SubmitRoutePlanParams struct {
+	// IfMatch 詳細または直前の書き込みレスポンスの ETag をそのまま指定します。版が古い場合は状態の確認より先に 412 を返します。
+	IfMatch RoutePlanIfMatch `json:"If-Match"`
+}
+
 // CreateAreaJSONRequestBody defines body for CreateArea for application/json ContentType.
 type CreateAreaJSONRequestBody = AreaInput
 
@@ -291,6 +408,12 @@ type UpdatePlaceJSONRequestBody = PlaceInput
 
 // SetPlaceAssigneeJSONRequestBody defines body for SetPlaceAssignee for application/json ContentType.
 type SetPlaceAssigneeJSONRequestBody = AssignmentInput
+
+// CreateRoutePlanJSONRequestBody defines body for CreateRoutePlan for application/json ContentType.
+type CreateRoutePlanJSONRequestBody = RoutePlanInput
+
+// UpdateRoutePlanJSONRequestBody defines body for UpdateRoutePlan for application/json ContentType.
+type UpdateRoutePlanJSONRequestBody = RoutePlanInput
 
 // CreateSessionJSONRequestBody defines body for CreateSession for application/json ContentType.
 type CreateSessionJSONRequestBody = LoginInput
@@ -333,6 +456,27 @@ type ServerInterface interface {
 	// 拠点の担当変更履歴を取得する
 	// (GET /places/{placeId}/assignment-history)
 	ListAssignmentHistory(w http.ResponseWriter, r *http.Request, placeId PlaceId)
+	// 巡回計画を一覧取得する
+	// (GET /route-plans)
+	ListRoutePlans(w http.ResponseWriter, r *http.Request)
+	// 巡回計画の下書きを登録する
+	// (POST /route-plans)
+	CreateRoutePlan(w http.ResponseWriter, r *http.Request)
+	// 巡回計画の詳細と承認履歴を取得する
+	// (GET /route-plans/{routePlanId})
+	GetRoutePlan(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId)
+	// 下書きの名前と訪問順を更新する
+	// (PUT /route-plans/{routePlanId})
+	UpdateRoutePlan(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId, params UpdateRoutePlanParams)
+	// 申請中の巡回計画を承認する
+	// (POST /route-plans/{routePlanId}/approve)
+	ApproveRoutePlan(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId, params ApproveRoutePlanParams)
+	// 申請中の巡回計画を下書きに差し戻す
+	// (POST /route-plans/{routePlanId}/return)
+	ReturnRoutePlan(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId, params ReturnRoutePlanParams)
+	// 下書きを申請する
+	// (POST /route-plans/{routePlanId}/submit)
+	SubmitRoutePlan(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId, params SubmitRoutePlanParams)
 	// ログアウトする
 	// (DELETE /session)
 	DeleteSession(w http.ResponseWriter, r *http.Request)
@@ -708,6 +852,313 @@ func (siw *ServerInterfaceWrapper) ListAssignmentHistory(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// ListRoutePlans operation middleware
+func (siw *ServerInterfaceWrapper) ListRoutePlans(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRoutePlans(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRoutePlan operation middleware
+func (siw *ServerInterfaceWrapper) CreateRoutePlan(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRoutePlan(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRoutePlan operation middleware
+func (siw *ServerInterfaceWrapper) GetRoutePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "routePlanId" -------------
+	var routePlanId RoutePlanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routePlanId", r.PathValue("routePlanId"), &routePlanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routePlanId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRoutePlan(w, r, routePlanId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRoutePlan operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRoutePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "routePlanId" -------------
+	var routePlanId RoutePlanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routePlanId", r.PathValue("routePlanId"), &routePlanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routePlanId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateRoutePlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch RoutePlanIfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRoutePlan(w, r, routePlanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApproveRoutePlan operation middleware
+func (siw *ServerInterfaceWrapper) ApproveRoutePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "routePlanId" -------------
+	var routePlanId RoutePlanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routePlanId", r.PathValue("routePlanId"), &routePlanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routePlanId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApproveRoutePlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch RoutePlanIfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApproveRoutePlan(w, r, routePlanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReturnRoutePlan operation middleware
+func (siw *ServerInterfaceWrapper) ReturnRoutePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "routePlanId" -------------
+	var routePlanId RoutePlanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routePlanId", r.PathValue("routePlanId"), &routePlanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routePlanId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReturnRoutePlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch RoutePlanIfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReturnRoutePlan(w, r, routePlanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitRoutePlan operation middleware
+func (siw *ServerInterfaceWrapper) SubmitRoutePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "routePlanId" -------------
+	var routePlanId RoutePlanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routePlanId", r.PathValue("routePlanId"), &routePlanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routePlanId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SubmitRoutePlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch RoutePlanIfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitRoutePlan(w, r, routePlanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteSession operation middleware
 func (siw *ServerInterfaceWrapper) DeleteSession(w http.ResponseWriter, r *http.Request) {
 
@@ -964,6 +1415,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc("PUT "+options.BaseURL+"/places/{placeId}", wrapper.UpdatePlace)
 	m.HandleFunc("PUT "+options.BaseURL+"/places/{placeId}/assignee", wrapper.SetPlaceAssignee)
 	m.HandleFunc("GET "+options.BaseURL+"/places/{placeId}/assignment-history", wrapper.ListAssignmentHistory)
+	m.HandleFunc("GET "+options.BaseURL+"/route-plans", wrapper.ListRoutePlans)
+	m.HandleFunc("POST "+options.BaseURL+"/route-plans", wrapper.CreateRoutePlan)
+	m.HandleFunc("GET "+options.BaseURL+"/route-plans/{routePlanId}", wrapper.GetRoutePlan)
+	m.HandleFunc("PUT "+options.BaseURL+"/route-plans/{routePlanId}", wrapper.UpdateRoutePlan)
+	m.HandleFunc("POST "+options.BaseURL+"/route-plans/{routePlanId}/approve", wrapper.ApproveRoutePlan)
+	m.HandleFunc("POST "+options.BaseURL+"/route-plans/{routePlanId}/return", wrapper.ReturnRoutePlan)
+	m.HandleFunc("POST "+options.BaseURL+"/route-plans/{routePlanId}/submit", wrapper.SubmitRoutePlan)
 	m.HandleFunc("DELETE "+options.BaseURL+"/session", wrapper.DeleteSession)
 	m.HandleFunc("GET "+options.BaseURL+"/session", wrapper.GetSession)
 	m.HandleFunc("POST "+options.BaseURL+"/session", wrapper.CreateSession)

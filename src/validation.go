@@ -66,6 +66,14 @@ func collectFieldErrors(err error, fields map[string]string) {
 				fields["geometry"] = "外周1本の多角形を経度・緯度の座標で指定してください。"
 				return
 			}
+			if len(path) > 0 && path[0] == "placeIds" {
+				if validationError.SchemaField == "uniqueItems" {
+					fields["placeIds"] = "同じ拠点は一度だけ選んでください。"
+				} else {
+					fields["placeIds"] = "訪問順に拠点IDを指定してください。"
+				}
+				return
+			}
 			if len(path) == 1 {
 				if _, exists := fields[path[0]]; !exists {
 					fields[path[0]] = fieldErrorReason(validationError)
@@ -76,6 +84,13 @@ func collectFieldErrors(err error, fields map[string]string) {
 		// allOf errors wrap the failures in the individual schemas.
 		err = errors.Unwrap(err)
 	}
+}
+
+func invalidInputField(w http.ResponseWriter, field, message string) {
+	fields := map[string]string{field: message}
+	writeJSON(w, http.StatusBadRequest, Error{
+		Code: INVALIDINPUT, Message: "入力内容を確認してください。", FieldErrors: &fields,
+	})
 }
 
 func fieldErrorReason(err *openapi3.SchemaError) string {

@@ -107,7 +107,7 @@ func TestLevel3AssignmentLifecycle(t *testing.T) {
 
 	// If the history insert fails, SQLite must also undo the assignment update.
 	if _, err := db.Exec(`
-		CREATE TRIGGER reject_history BEFORE INSERT ON assignment_history
+		CREATE TRIGGER reject_history BEFORE INSERT ON audit_history
 		BEGIN SELECT RAISE(ABORT, 'history insert failed'); END;
 	`); err != nil {
 		t.Fatal(err)

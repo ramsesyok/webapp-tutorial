@@ -38,10 +38,10 @@ func initializeDatabase(db *sql.DB, initialPassword string) error {
 	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version == 4 {
+	if version == 5 {
 		return nil
 	}
-	if version < 0 || version > 4 {
+	if version < 0 || version > 5 {
 		return fmt.Errorf("unsupported database version %d", version)
 	}
 
@@ -115,7 +115,8 @@ func initializeDatabase(db *sql.DB, initialPassword string) error {
 			return err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `
+	if version < 4 {
+		if _, err := tx.ExecContext(ctx, `
 		CREATE TABLE areas (
 			id INTEGER PRIMARY KEY CHECK (id <= 2147483647),
 			name TEXT NOT NULL,
@@ -124,8 +125,11 @@ func initializeDatabase(db *sql.DB, initialPassword string) error {
 			version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1)
 		);
 		CREATE INDEX areas_by_assignee ON areas (assignee_id);
-		PRAGMA user_version = 4;
-	`); err != nil {
+		`); err != nil {
+			return err
+		}
+	}
+	if err := migrateToLevel5(ctx, tx); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
@@ -135,6 +139,52 @@ func initializeDatabase(db *sql.DB, initialPassword string) error {
 		log.Printf("Initial tutorial account (shown once): login ID %s, password %s", initialLoginID, initialPassword)
 	}
 	return nil
+}
+
+func migrateToLevel5(ctx context.Context, tx *sql.Tx) error {
+	// 担当変更の記録を引き継ぎ、同じ監査履歴に巡回計画の状態遷移も記録する。
+	_, err := tx.ExecContext(ctx, `
+		CREATE TABLE route_plans (
+			id INTEGER PRIMARY KEY CHECK (id <= 2147483647),
+			name TEXT NOT NULL,
+			creator_id INTEGER NOT NULL REFERENCES users(id),
+			status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'approved')),
+			version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1)
+		);
+		CREATE INDEX route_plans_by_creator ON route_plans (creator_id);
+		CREATE TABLE route_plan_stops (
+			route_plan_id INTEGER NOT NULL REFERENCES route_plans(id),
+			position INTEGER NOT NULL CHECK (position >= 0),
+			place_id INTEGER NOT NULL REFERENCES places(id),
+			PRIMARY KEY (route_plan_id, position),
+			UNIQUE (route_plan_id, place_id)
+		);
+		CREATE INDEX route_plan_stops_by_place ON route_plan_stops (place_id);
+		CREATE TABLE audit_history (
+			id INTEGER PRIMARY KEY,
+			place_id INTEGER,
+			previous_assignee_id INTEGER REFERENCES users(id),
+			new_assignee_id INTEGER REFERENCES users(id),
+			route_plan_id INTEGER REFERENCES route_plans(id),
+			previous_status TEXT CHECK (previous_status IN ('draft', 'submitted', 'approved')),
+			new_status TEXT CHECK (new_status IN ('draft', 'submitted', 'approved')),
+			actor_id INTEGER NOT NULL REFERENCES users(id),
+			changed_at TEXT NOT NULL,
+			CHECK (
+				(place_id IS NOT NULL AND route_plan_id IS NULL AND previous_status IS NULL AND new_status IS NULL)
+				OR
+				(place_id IS NULL AND route_plan_id IS NOT NULL AND previous_status IS NOT NULL AND new_status IS NOT NULL
+					AND previous_assignee_id IS NULL AND new_assignee_id IS NULL)
+			)
+		);
+		INSERT INTO audit_history (id, place_id, previous_assignee_id, new_assignee_id, actor_id, changed_at)
+		SELECT id, place_id, previous_assignee_id, new_assignee_id, actor_id, changed_at FROM assignment_history;
+		DROP TABLE assignment_history;
+		CREATE INDEX audit_history_by_place ON audit_history (place_id, id) WHERE place_id IS NOT NULL;
+		CREATE INDEX audit_history_by_route_plan ON audit_history (route_plan_id, id) WHERE route_plan_id IS NOT NULL;
+		PRAGMA user_version = 5;
+	`)
+	return err
 }
 
 type rowScanner interface {
