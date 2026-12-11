@@ -1,17 +1,17 @@
 # レベル0のSPA実装例
 
-[Orval版](orval) と [Hey API版](hey-api) は、同じレベル0バックエンドと [OpenAPI定義](../../schema/openapi.yaml) を使います。どちらもReact、MUI、OpenLayers、TanStack Query、Zustand、Zodで実装しています。画面から地図上の場所を登録し、検索、詳細取得、編集、削除、URL共有を試せます。
+[Orval版](./) と [Hey API版](../../heyapi/level0/) は、同じレベル0バックエンドと [OpenAPI定義](../../../schema/openapi.yaml) を使います。どちらもReact、MUI、OpenLayers、TanStack Query、Zustand、Zodで実装しています。画面から地図上の場所を登録し、検索、詳細取得、編集、削除、URL共有を試せます。
 
 ## 起動
 
-Node.js 22.18以降（動作確認はNode.js 24）を使用します。先に配布済みのレベル0バックエンドを `127.0.0.1:8080` で起動します。[バックエンドの起動](../../docs/README.md#バックエンドの起動)
+Node.js 22.18以降（動作確認はNode.js 24）を使用します。先に配布済みのレベル0バックエンドを `127.0.0.1:8080` で起動します。[バックエンドの起動](../../../docs/README.md#バックエンドの起動)
 
 リポジトリのルートから、別々のターミナルで実行します。
 
 **Orval版**
 
 ```sh
-cd examples/level0/orval
+cd examples/orval/level0
 npm ci
 npm run dev -- --port 5173 --strictPort
 ```
@@ -19,7 +19,7 @@ npm run dev -- --port 5173 --strictPort
 **Hey API版**
 
 ```sh
-cd examples/level0/hey-api
+cd examples/heyapi/level0
 npm ci
 npm run dev -- --port 5174 --strictPort
 ```
@@ -34,21 +34,21 @@ VS Codeで **リポジトリのルート** を開き、[CodeTour拡張機能](ht
 
 レベル0で初めてReactとTypeScriptを使う方向けの順番です。ツアー01で起動とファイルの位置を確認し、02でReactの画面構成を読みます。APIのコード生成と開発時の通信経路は08で扱います。
 
-1. [ローカルで起動して画面とファイルを確認する](../../.tours/level0/orval/01-local-start.tour)
-2. [Reactアプリの入口と画面構成](../../.tours/level0/orval/02-react-entry.tour)
-3. [Reactの状態とイベントを読む](../../.tours/level0/orval/03-react-state.tour)
-4. [TypeScriptの型からデータの形を読む](../../.tours/level0/orval/04-typescript.tour)
-5. [Reactの画面に地図を載せる](../../.tours/level0/orval/05-map-render.tour)
-6. [地図のクリックを一覧・詳細・登録フォームにつなぐ](../../.tours/level0/orval/06-map-interaction.tour)
-7. [検索条件と選択をURLから復元する](../../.tours/level0/orval/07-url-state.tour)
-8. [OpenAPIから一覧取得までを追う](../../.tours/level0/orval/08-orval-query.tour)
-9. [保存後に一覧と地図が更新される理由](../../.tours/level0/orval/09-save-refresh.tour)
-10. [確認ダイアログから削除する](../../.tours/level0/orval/10-delete.tour)
-11. [取得中・0件・通信エラーを見分ける](../../.tours/level0/orval/11-request-states.tour)
+1. [ローカルで起動して画面とファイルを確認する](../../../.tours/level0/orval/01-local-start.tour)
+2. [Reactアプリの入口と画面構成](../../../.tours/level0/orval/02-react-entry.tour)
+3. [Reactの状態とイベントを読む](../../../.tours/level0/orval/03-react-state.tour)
+4. [TypeScriptの型からデータの形を読む](../../../.tours/level0/orval/04-typescript.tour)
+5. [Reactの画面に地図を載せる](../../../.tours/level0/orval/05-map-render.tour)
+6. [地図のクリックを一覧・詳細・登録フォームにつなぐ](../../../.tours/level0/orval/06-map-interaction.tour)
+7. [検索条件と選択をURLから復元する](../../../.tours/level0/orval/07-url-state.tour)
+8. [OpenAPIから一覧取得までを追う](../../../.tours/level0/orval/08-orval-query.tour)
+9. [保存後に一覧と地図が更新される理由](../../../.tours/level0/orval/09-save-refresh.tour)
+10. [確認ダイアログから削除する](../../../.tours/level0/orval/10-delete.tour)
+11. [取得中・0件・通信エラーを見分ける](../../../.tours/level0/orval/11-request-states.tour)
 
 ## 比較する箇所
 
-生成フックと生成オプション、キャッシュキー、HTTPエラーの違いをまとめています。 [Lv0の技術比較](../../docs/orval-hey-api-comparison.md#lv0-api呼び出しとキャッシュ)
+生成フックと生成オプション、キャッシュキー、HTTPエラーの違いをまとめています。 [Lv0の技術比較](../../../docs/orval-hey-api-comparison.md#lv0-api呼び出しとキャッシュ)
 
 ## 比較の手順
 

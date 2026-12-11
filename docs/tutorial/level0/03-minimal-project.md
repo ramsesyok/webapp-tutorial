@@ -202,7 +202,7 @@
 - `"include": ["src"]` で、`src` フォルダーのファイルだけを検査する。
 - `"types": ["vite/client"]` で、Vite が提供する型（CSS の import など）を使えるようにする。
 
-雛形は `tsconfig.json` を3つに分けていたが、この教材では1つにまとめた。完成形の `examples/level0/orval/` と同じ構成である。
+雛形は `tsconfig.json` を3つに分けていたが、この教材では1つにまとめた。完成形の `examples/orval/level0/` と同じ構成である。
 
 **`package.json` の変更点。**
 

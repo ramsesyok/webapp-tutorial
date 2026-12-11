@@ -1,6 +1,6 @@
 # レベル0チュートリアル：世界の行きたい場所マップを一から作る
 
-空のフォルダーから `npm create vite` でプロジェクトを作り、地図付きのSPA（Single Page Application、1枚のHTMLの中で画面を切り替えるWebアプリ）を完成させる。完成すると、実装例 `examples/level0/orval/` と同じものになる。
+空のフォルダーから `npm create vite` でプロジェクトを作り、地図付きのSPA（Single Page Application、1枚のHTMLの中で画面を切り替えるWebアプリ）を完成させる。完成すると、実装例 `examples/orval/level0/` と同じものになる。
 
 完成した画面では、次の操作ができる。
 
@@ -53,7 +53,7 @@
 >
 > （Hey API版で本文と違う箇所）
 
-完成すると、実装例 `examples/level0/hey-api/` と同じものになる。
+完成すると、実装例 `examples/heyapi/level0/` と同じものになる。
 
 ## 目次
 

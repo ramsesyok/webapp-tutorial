@@ -1,6 +1,6 @@
 # レベル4のSPA実装例
 
-[Orval版](orval)と[Hey API版](hey-api)は、[レベル3のSPA](../level3/README.md)に担当エリアの一覧、地図、登録・編集を加えます。管理者は登録・割り当てと全件の編集ができ、担当者は自分のエリアの名前と形状を編集できます。
+[Orval版](./)と[Hey API版](../../heyapi/level4/)は、[レベル3のSPA](../level3/README.md)に担当エリアの一覧、地図、登録・編集を加えます。管理者は登録・割り当てと全件の編集ができ、担当者は自分のエリアの名前と形状を編集できます。
 
 ## 起動
 
@@ -12,21 +12,21 @@ go run ./src -db places-level4.sqlite
 
 配布された実行ファイルを使う場合は、`go run ./src` を実行ファイル名に置き換えます。レベル3のデータを引き継ぐときは、既存DBの複製を `-db` に指定します。新規DBの管理者のログインIDは `student` です。パスワードは初回の起動ログに表示される値か、講師が `TUTORIAL_INITIAL_PASSWORD` で指定した値を使います。
 
-別のターミナルで、どちらかのSPAを起動します。
+バックエンドとは別のターミナルを開き、現行の教材リポジトリのルートから次のコマンドを実行します。
 
 ```sh
-cd examples/level4/orval
+cd examples/orval/level4
 npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Hey API版では `examples/level4/hey-api` で同じコマンドを実行します。[SPA](http://127.0.0.1:5173/)を開き、ログイン後に「担当エリア」に切り替えます。Viteは `/api` と `/map` を `http://127.0.0.1:8080` に転送します。Viteのポートを変更するときは、Goの `-spa-origin` に対応するオリジンを指定します。Goのポートを変更するときは、Viteの起動前に `TUTORIAL_BACKEND_URL` で転送先を指定します。
+Hey API版では、最初の `cd` を `cd examples/heyapi/level4` に置き換えます。[SPA](http://127.0.0.1:5173/)を開き、ログイン後に「担当エリア」に切り替えます。Viteは `/api` と `/map` を `http://127.0.0.1:8080` に転送します。Viteのポートを変更するときは、Goの `-spa-origin` に対応するオリジンを指定します。Goのポートを変更するときは、Viteの起動前に `TUTORIAL_BACKEND_URL` で転送先を指定します。
 
 ## コード生成と比較
 
-`npm run generate:api` は[レベル4のOpenAPI定義](../../schema/level4/openapi.yaml)からクライアントとZodスキーマを生成します。`npm run dev` と `npm run build` も実行前に生成します。
+`npm run generate:api` は[レベル4のOpenAPI定義](../../../schema/level4/openapi.yaml)からクライアントとZodスキーマを生成します。`npm run dev` と `npm run build` も実行前に生成します。
 
-保存処理のコードと、2タブで競合させたときの通信を見比べられます。 [Lv4の技術比較](../../docs/orval-hey-api-comparison.md#lv4-担当エリアの編集競合)
+保存処理のコードと、2タブで競合させたときの通信を見比べられます。 [Lv4の技術比較](../../../docs/orval-hey-api-comparison.md#lv4-担当エリアの編集競合)
 
 ## ブラウザーでの確認
 

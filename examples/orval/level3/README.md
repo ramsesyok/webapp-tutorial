@@ -1,6 +1,6 @@
 # レベル3のSPA実装例
 
-[Orval版](orval)と[Hey API版](hey-api)は、[レベル2のSPA](../level2/README.md)にユーザー管理、拠点への担当割り当て、担当変更履歴を加えています。
+[Orval版](./)と[Hey API版](../../heyapi/level3/)は、[レベル2のSPA](../level2/README.md)にユーザー管理、拠点への担当割り当て、担当変更履歴を加えています。
 
 | 操作 | 管理者 | 担当者 |
 | --- | --- | --- |
@@ -18,23 +18,23 @@ go run ./src -db places-level3.sqlite
 
 初期の管理者アカウントのログインIDは `student` です。パスワードは初回の起動ログに表示される値か、講師が `TUTORIAL_INITIAL_PASSWORD` で指定した値を使います。レベル2のDBを引き継ぐ場合は、その複製を `-db` に指定します。従来の `student` とパスワードで再ログインすると、管理者として拠点を利用できます。
 
-別のターミナルで実装例を起動します。
+バックエンドとは別のターミナルを開き、現行の教材リポジトリのルートから次のコマンドを実行します。
 
 ```sh
-cd examples/level3/orval
+cd examples/orval/level3
 npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Hey API版では `examples/level3/hey-api` で同じコマンドを実行します。ブラウザーで `http://127.0.0.1:5173/` を開きます。もう一方の版を確認するときは、先に起動したViteを停止します。
+Hey API版では、最初の `cd` を `cd examples/heyapi/level3` に置き換えます。ブラウザーで `http://127.0.0.1:5173/` を開きます。もう一方の版を確認するときは、先に起動したViteを停止します。
 
 Viteは `/api` と `/map` を `http://127.0.0.1:8080` に転送します。Viteのポートを変える場合はGoの `-spa-origin` に対応するオリジンを指定します。Goのポートを変える場合はViteの起動前に `TUTORIAL_BACKEND_URL` で転送先を指定します。
 
 ## コード生成とデータの再取得
 
-`npm run generate:api` は[レベル3のOpenAPI定義](../../schema/level3/openapi.yaml)からクライアントとZodスキーマを生成します。`npm run dev` と `npm run build` も実行前に生成します。
+`npm run generate:api` は[レベル3のOpenAPI定義](../../../schema/level3/openapi.yaml)からクライアントとZodスキーマを生成します。`npm run dev` と `npm run build` も実行前に生成します。
 
-ユーザー管理と担当更新の呼び出し方、更新後の一覧・詳細・履歴の再取得をまとめています。 [Lv3の技術比較](../../docs/orval-hey-api-comparison.md#lv3-権限と複数の再取得)
+ユーザー管理と担当更新の呼び出し方、更新後の一覧・詳細・履歴の再取得をまとめています。 [Lv3の技術比較](../../../docs/orval-hey-api-comparison.md#lv3-権限と複数の再取得)
 
 ## ブラウザーでの確認
 
