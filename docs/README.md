@@ -8,11 +8,11 @@ JavaやC++などの開発経験があり、React公式クイックスタート�
 
 | レベル | 課題 | OpenAPI・実装例 |
 | --- | --- | --- |
-| [0](level0.md) | 場所の登録・検索、地図と一覧の連動、URL共有 | [OpenAPI](../schema/openapi.yaml)・[実装例](../examples/level0/README.md) |
-| [1](level1.md) | ピンとフォームの連動、入力検証 | [OpenAPI](../schema/level1/openapi.yaml)・[実装例](../examples/level1/README.md) |
-| [2](level2.md) | ログイン、Cookieセッション、ログアウト | [OpenAPI](../schema/level2/openapi.yaml)・[実装例](../examples/level2/README.md) |
-| [3](level3.md) | ユーザー管理、担当拠点の認可、変更履歴 | [OpenAPI](../schema/level3/openapi.yaml)・[実装例](../examples/level3/README.md) |
-| [4](level4.md) | 担当エリアの描画・検証、編集競合 | [OpenAPI](../schema/level4/openapi.yaml)・[実装例](../examples/level4/README.md) |
+| [0](level0.md) | 場所の登録・検索、地図と一覧の連動、URL共有 | [OpenAPI](../schema/openapi.yaml)・[実装例](../examples/orval/level0/README.md) |
+| [1](level1.md) | ピンとフォームの連動、入力検証 | [OpenAPI](../schema/level1/openapi.yaml)・[実装例](../examples/orval/level1/README.md) |
+| [2](level2.md) | ログイン、Cookieセッション、ログアウト | [OpenAPI](../schema/level2/openapi.yaml)・[実装例](../examples/orval/level2/README.md) |
+| [3](level3.md) | ユーザー管理、担当拠点の認可、変更履歴 | [OpenAPI](../schema/level3/openapi.yaml)・[実装例](../examples/orval/level3/README.md) |
+| [4](level4.md) | 担当エリアの描画・検証、編集競合 | [OpenAPI](../schema/level4/openapi.yaml)・[実装例](../examples/orval/level4/README.md) |
 
 演習では、講師が配布する各レベルのGoバックエンドとOpenAPI定義を使う。バックエンドは自分のPCで起動する。実装例はOrval版とHey API版で同じ操作を試せる。
 

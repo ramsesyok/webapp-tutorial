@@ -15,10 +15,10 @@
 初めて作る場合は、[レベル0のステップバイステップ・チュートリアル](tutorial/level0/README.md)へ進む。配布版 `v0.1.0` のバックエンドを起動し、配布フォルダーの中にプロジェクトを作るところから始める。以下は、課題と完了条件を見て自分で実装する場合の手順である。
 
 1. レベル0の配布実行ファイルを[共通の起動手順](README.md#バックエンドの起動)で起動します。レベル0の基準は配布タグ `v0.1.0` です。リポジトリにある[レベル0のOpenAPI定義](../schema/openapi.yaml)と、[Swagger UI](http://127.0.0.1:8080/swagger/) に表示される内容を確認します。
-2. Node.js 22.18以降を用意し、スターターが配布された場合はそれを開きます。実装例を動かす場合は、[Orval版またはHey API版の起動手順](../examples/level0/README.md)に従います。新しく作る場合は、下の手順でReact・TypeScriptをセットアップします。
+2. Node.js 22.18以降を用意し、スターターが配布された場合はそれを開きます。実装例を動かす場合は、[Orval版またはHey API版の起動手順](../examples/orval/level0/README.md)に従います。新しく作る場合は、下の手順でReact・TypeScriptをセットアップします。
 3. ブラウザーの開発者ツールでネットワーク欄を開き、画面の操作に対応するHTTPリクエストを追えるようにします。
 
-Orval版を読みながら学ぶ場合は、VS CodeでReactの画面構成からAPI呼び出しまで順に追えます。[CodeTourの使い方](../examples/level0/README.md#codetourでorval版を読む)
+Orval版を読みながら学ぶ場合は、VS CodeでReactの画面構成からAPI呼び出しまで順に追えます。[CodeTourの使い方](../examples/orval/level0/README.md#codetourでorval版を読む)
 
 ### 課題だけで取り組む場合のセットアップ
 

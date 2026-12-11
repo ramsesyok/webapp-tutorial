@@ -1,6 +1,6 @@
 # レベル2のSPA実装例
 
-[Orval版](orval)と[Hey API版](hey-api)は、[レベル1のSPA](../level1/README.md)に同じログイン画面とログアウト操作を加えています。ブラウザーがCookieを送信し、SPAはAPIからログイン状態を取得します。
+[Orval版](./)と[Hey API版](../../heyapi/level2/)は、[レベル1のSPA](../level1/README.md)に同じログイン画面とログアウト操作を加えています。ブラウザーがCookieを送信し、SPAはAPIからログイン状態を取得します。
 
 ## 起動
 
@@ -10,25 +10,25 @@ Node.js 22.18以降とレベル2のバックエンドを使います。ソース
 go run ./src
 ```
 
-初期ログインIDは `student` です。パスワードは初回の起動ログに表示される値か、講師が `TUTORIAL_INITIAL_PASSWORD` で指定した値を使います。配布済みの実行ファイルを使う場合は、[レベル2の準備手順](../../docs/level2.md#準備)を参照してください。
+初期ログインIDは `student` です。パスワードは初回の起動ログに表示される値か、講師が `TUTORIAL_INITIAL_PASSWORD` で指定した値を使います。配布済みの実行ファイルを使う場合は、[レベル2の準備手順](../../../docs/level2.md#準備)を参照してください。
 
-別のターミナルで実装例のディレクトリを開きます。
+バックエンドとは別のターミナルを開き、現行の教材リポジトリのルートから次のコマンドを実行します。
 
 ```sh
-cd examples/level2/orval
+cd examples/orval/level2
 npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Hey API版では `examples/level2/hey-api` で同じコマンドを実行します。ブラウザーで `http://127.0.0.1:5173/` を開きます。もう一方の版を確認するときは、先に起動したViteを停止します。
+Hey API版では、最初の `cd` を `cd examples/heyapi/level2` に置き換えます。ブラウザーで `http://127.0.0.1:5173/` を開きます。もう一方の版を確認するときは、先に起動したViteを停止します。
 
 Viteは `/api` と `/map` を `http://127.0.0.1:8080` に転送します。Viteのポートを変えるときは、バックエンドの `-spa-origin` に対応するオリジンを指定します。バックエンドのポートを変えるときは、Viteの起動前に `TUTORIAL_BACKEND_URL` で転送先を指定します。
 
 ## コード生成と比較
 
-`npm run generate:api` は[レベル2のOpenAPI定義](../../schema/level2/openapi.yaml)からクライアントとZodスキーマを生成します。`npm run dev` と `npm run build` も実行前に生成します。
+`npm run generate:api` は[レベル2のOpenAPI定義](../../../schema/level2/openapi.yaml)からクライアントとZodスキーマを生成します。`npm run dev` と `npm run build` も実行前に生成します。
 
-セッションAPIの呼び出し方、`401` の判定、キャッシュの扱いをまとめています。 [Lv2の技術比較](../../docs/orval-hey-api-comparison.md#lv2-cookieセッション)
+セッションAPIの呼び出し方、`401` の判定、キャッシュの扱いをまとめています。 [Lv2の技術比較](../../../docs/orval-hey-api-comparison.md#lv2-cookieセッション)
 
 ## ブラウザーでの確認
 

@@ -22,11 +22,11 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 
 | レベル | 主な課題 | 実装例 | API定義 |
 | --- | --- | --- | --- |
-| [0](docs/level0.md) | 場所の登録・検索、地図と一覧の選択同期、URL共有 | [起動・確認手順](examples/level0/README.md) | [OpenAPI](schema/openapi.yaml) |
-| [1](docs/level1.md) | 地図のピンとフォームの連動、入力検証 | [起動・確認手順](examples/level1/README.md) | [OpenAPI](schema/level1/openapi.yaml) |
-| [2](docs/level2.md) | ログイン・ログアウト、Cookieセッション | [起動・確認手順](examples/level2/README.md) | [OpenAPI](schema/level2/openapi.yaml) |
-| [3](docs/level3.md) | ユーザー管理、担当拠点に応じた認可、変更履歴 | [起動・確認手順](examples/level3/README.md) | [OpenAPI](schema/level3/openapi.yaml) |
-| [4](docs/level4.md) | 担当エリアの多角形描画・編集、同時更新時の競合処理 | [起動・確認手順](examples/level4/README.md) | [OpenAPI](schema/level4/openapi.yaml) |
+| [0](docs/level0.md) | 場所の登録・検索、地図と一覧の選択同期、URL共有 | [起動・確認手順](examples/orval/level0/README.md) | [OpenAPI](schema/openapi.yaml) |
+| [1](docs/level1.md) | 地図のピンとフォームの連動、入力検証 | [起動・確認手順](examples/orval/level1/README.md) | [OpenAPI](schema/level1/openapi.yaml) |
+| [2](docs/level2.md) | ログイン・ログアウト、Cookieセッション | [起動・確認手順](examples/orval/level2/README.md) | [OpenAPI](schema/level2/openapi.yaml) |
+| [3](docs/level3.md) | ユーザー管理、担当拠点に応じた認可、変更履歴 | [起動・確認手順](examples/orval/level3/README.md) | [OpenAPI](schema/level3/openapi.yaml) |
+| [4](docs/level4.md) | 担当エリアの多角形描画・編集、同時更新時の競合処理 | [起動・確認手順](examples/orval/level4/README.md) | [OpenAPI](schema/level4/openapi.yaml) |
 
 ### レベル5〜9の計画
 
@@ -40,7 +40,7 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 
 ## 実装例の読み方
 
-- **画面からコードをたどる**　レベル0のOrval版には、起動、Reactの状態管理、地図操作、API呼び出しをソース上で順に読めるVS Code用のツアーがあります。[CodeTourの使い方](examples/level0/README.md#codetourでorval版を読む)
+- **画面からコードをたどる**　レベル0のOrval版には、起動、Reactの状態管理、地図操作、API呼び出しをソース上で順に読めるVS Code用のツアーがあります。[CodeTourの使い方](examples/orval/level0/README.md#codetourでorval版を読む)
 - **APIコード生成を比べる**　Orval版とHey API版は、同じOpenAPI定義とバックエンドを使い、同じ画面操作を試せます。生成されたAPIクライアントやZodスキーマの使い方、保存後の再取得、エラーや編集競合の扱いを比較できます。[OrvalとHey APIの技術比較](docs/orval-hey-api-comparison.md)
 
 ## リポジトリの構成
@@ -49,9 +49,10 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 .
 ├── docs/               レベル別の学習資料、起動手順、コード生成の比較
 ├── examples/           レベル0〜4のSPA実装例と各レベルのREADME
-│   └── level0/         各レベルの構成例
-│       ├── orval/      Orval版
-│       └── hey-api/    Hey API版
+│   ├── orval/          Orval版
+│   │   └── level0/ … level4/
+│   └── heyapi/         Hey API版
+│       └── level0/ … level4/
 ├── schema/
 │   ├── openapi.yaml    レベル0のOpenAPI定義
 │   └── level1/ … level5/ 各レベルの openapi.yaml

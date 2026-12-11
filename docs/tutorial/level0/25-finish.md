@@ -94,7 +94,7 @@
 
 **大きなチャンクの警告。** `(!) Some chunks are larger than 500 kB` は、1つのJavaScriptファイルが500 kBを超えたという警告で、エラーではない。地図（OpenLayers）とMUIを含めているので大きくなる。ビルドは成功しており、`dist` も作られている。
 
-**完成形との比較。** これで、完成形の実装例 `examples/level0/orval/` と同じものができた。ソースの違いは、`orval.config.ts` の `input` だけである。このチュートリアルは `'../schema/openapi.yaml'`、実装例は `'../../../schema/openapi.yaml'` になっている。プロジェクトを置いた場所が違うためで、このチュートリアルは配布フォルダーの中、実装例はリポジトリーの `examples/level0/orval/` に置いている。
+**完成形との比較。** これで、完成形の実装例 `examples/orval/level0/` と同じものができた。ソースの違いは、`orval.config.ts` の `input` だけである。このチュートリアルは `'../schema/openapi.yaml'`、実装例は `'../../../schema/openapi.yaml'` になっている。プロジェクトを置いた場所が違うためで、このチュートリアルは配布フォルダーの中、実装例はリポジトリーの `examples/orval/level0/` に置いている。
 
 - `package-lock.json` は、直接の依存（`package.json` に書いたもの）は同じだが、依存の依存のバージョンは、`npm install` を実行した日によって違うことがある。
 
