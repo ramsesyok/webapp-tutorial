@@ -17,6 +17,7 @@ JavaやC++などの開発経験があり、React公式クイックスタート�
 | [6](level6.md) | 担当変更と承認結果のSSE通知、再接続 | [OpenAPI](../schema/level6/openapi.yaml)・[Orval実装例](../examples/orval/level6/README.md) |
 | [7](level7.md) | 拠点一覧のページング、地図の範囲検索、クラスタ表示 | [OpenAPI](../schema/level7/openapi.yaml)・[Orval実装例](../examples/orval/level7/README.md) |
 | [8](level8.md) | CSV台帳の検証・プレビュー、非同期登録と出力 | [OpenAPI](../schema/level8/openapi.yaml)・[Orval実装例](../examples/orval/level8/README.md) |
+| [9](level9.md) | WebSocketによる編集状態の共有と保存時の競合 | [OpenAPI](../schema/level9/openapi.yaml)・[Orval実装例](../examples/orval/level9/README.md) |
 
 演習では、講師が配布する各レベルのGoバックエンドとOpenAPI定義を使う。バックエンドは自分のPCで起動する。レベル0〜4ではOrval版とHey API版で同じ操作を試せる。
 

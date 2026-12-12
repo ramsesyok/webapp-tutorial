@@ -23,13 +23,16 @@ type rowQuerier interface {
 const insertPlaceSQL = "INSERT INTO places (name, category, longitude, latitude, memo) VALUES (?, ?, ?, ?, ?)"
 
 func readAccessiblePlace(r *http.Request, db rowQuerier, id PlaceId) (Place, error) {
-	place, err := scanPlace(db.QueryRowContext(r.Context(), `
+	return readPlaceForUser(r.Context(), db, requestSession(r).user, id)
+}
+
+func readPlaceForUser(ctx context.Context, db rowQuerier, user User, id PlaceId) (Place, error) {
+	place, err := scanPlace(db.QueryRowContext(ctx, `
 		SELECT id, name, category, longitude, latitude, memo, assignee_id FROM places WHERE id = ?
 	`, id))
 	if err != nil {
 		return Place{}, err
 	}
-	user := requestSession(r).user
 	if user.Role != Admin && (place.AssigneeId == nil || *place.AssigneeId != user.Id) {
 		return Place{}, errForbidden
 	}

@@ -93,7 +93,7 @@ func TestRoutePlanLifecycle(t *testing.T) {
 	}
 	requireAPIError(t, send(otherCookie, "GET", path, ""), http.StatusForbidden, FORBIDDEN)
 	requireAPIError(t, send(admin, "GET", list+"/999", ""), http.StatusNotFound, ROUTEPLANNOTFOUND)
-	requireAPIError(t, send(admin, "PUT", path, empty, tag), http.StatusForbidden, FORBIDDEN)
+	requireAPIError(t, send(otherCookie, "PUT", path, empty, tag), http.StatusForbidden, FORBIDDEN)
 	requireAPIError(t, send(otherCookie, "POST", path+"/submit", "", tag), http.StatusForbidden, FORBIDDEN)
 	requireAPIError(t, send(ownerCookie, "POST", path+"/submit", "", tag), http.StatusBadRequest, INVALIDINPUT)
 	requireAPIError(t, send(admin, "POST", path+"/approve", "", tag), http.StatusConflict, RoutePlanStateConflict)

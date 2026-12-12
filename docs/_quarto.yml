@@ -6,6 +6,7 @@ project:
     - level6.md
     - level7.md
     - level8.md
+    - level9.md
     - tutorial/level0/README.md
     - "tutorial/level0/[0-9][0-9]-*.md"
 
@@ -62,6 +63,7 @@ website:
           - { href: level6.md, text: レベル6 SSE通知と再接続 }
           - { href: level7.md, text: レベル7 ページングと地図検索 }
           - { href: level8.md, text: レベル8 CSVと登録ジョブ }
+          - { href: level9.md, text: レベル9 WebSocketと共同編集 }
 
 format:
   html:

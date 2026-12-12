@@ -78,9 +78,11 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 **完了条件**　別の利用者が選んだ訪問先に編集者名が表示される。切断後は表示が消え、再接続後に参加状態を復元できる。同時保存ではレベル4で学んだ競合処理が働く。
 
+[レベル9の演習課題](docs/level9.md)では、作成者と管理者が同じ計画を開いて、編集中の表示と保存競合を確認する。
+
 ## レベルごとのバックエンド改修プラン（講師向け）
 
-**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分で、レベル9のバックエンドは計画段階である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜8のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)、[レベル5](schema/level5/openapi.yaml)、[レベル6](schema/level6/openapi.yaml)、[レベル7](schema/level7/openapi.yaml)、[レベル8](schema/level8/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
+**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜9のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)、[レベル5](schema/level5/openapi.yaml)、[レベル6](schema/level6/openapi.yaml)、[レベル7](schema/level7/openapi.yaml)、[レベル8](schema/level8/openapi.yaml)、[レベル9](schema/level9/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
 
 各ZIPには該当タグから作った実行ファイル、README、`schema/openapi.yaml` を同梱する。各版のOpenAPIからGoコードを生成し、Swagger UIにもその版の定義を載せる。先の課題専用のAPI・テーブルは、その課題を導入する版で追加する。実行ファイルは版別のフォルダで起動し、各レベルの初期データでSQLiteを作成する。以下のAPI例は共通の接頭辞 `/api` を省略している。
 
