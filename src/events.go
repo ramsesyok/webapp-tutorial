@@ -15,6 +15,7 @@ const (
 	placesRefresh          = "places-refresh"
 	routePlanApproved      = "route-plan-approved"
 	routePlanReturned      = "route-plan-returned"
+	placeImportUpdated     = "place-import-updated"
 	eventHeartbeat         = 15 * time.Second
 )
 
@@ -128,6 +129,12 @@ func (api eventAPI) StreamEvents(w http.ResponseWriter, r *http.Request) {
 func (api eventAPI) visibleNotification(r *http.Request, event changeEvent) (notification, error) {
 	user := requestSession(r).user
 	message := notification{Type: event.kind, ResourceID: event.resourceID}
+	if event.kind == placeImportUpdated {
+		if user.Role == Admin && user.Id == event.creatorID {
+			return message, nil
+		}
+		return notification{}, nil
+	}
 	if event.kind != placeAssignmentChanged {
 		if user.Role == Admin || user.Id == event.creatorID {
 			return message, nil

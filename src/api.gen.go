@@ -35,6 +35,8 @@ const (
 	AREANOTFOUND             ErrorCode = "AREA_NOT_FOUND"
 	AreaVersionMismatch      ErrorCode = "area_version_mismatch"
 	FORBIDDEN                ErrorCode = "FORBIDDEN"
+	IMPORTKEYCONFLICT        ErrorCode = "IMPORT_KEY_CONFLICT"
+	IMPORTNOTFOUND           ErrorCode = "IMPORT_NOT_FOUND"
 	INVALIDCREDENTIALS       ErrorCode = "INVALID_CREDENTIALS"
 	INVALIDINPUT             ErrorCode = "INVALID_INPUT"
 	INVALIDORIGIN            ErrorCode = "INVALID_ORIGIN"
@@ -46,6 +48,14 @@ const (
 	RoutePlanVersionMismatch ErrorCode = "route_plan_version_mismatch"
 	UNAUTHENTICATED          ErrorCode = "UNAUTHENTICATED"
 	USERNOTFOUND             ErrorCode = "USER_NOT_FOUND"
+)
+
+// Defines values for PlaceImportStatus.
+const (
+	Completed PlaceImportStatus = "completed"
+	Failed    PlaceImportStatus = "failed"
+	Queued    PlaceImportStatus = "queued"
+	Running   PlaceImportStatus = "running"
 )
 
 // Defines values for RoutePlanStatus.
@@ -173,6 +183,57 @@ type Place struct {
 
 // PlaceId defines model for PlaceId.
 type PlaceId = int32
+
+// PlaceImportError defines model for PlaceImportError.
+type PlaceImportError struct {
+	Line    int    `json:"line"`
+	Message string `json:"message"`
+}
+
+// PlaceImportInput defines model for PlaceImportInput.
+type PlaceImportInput struct {
+	// Csv UTF-8、最大512 KiB、データ行は最大1000行。ヘッダーは name,category,longitude,latitude,memo。
+	Csv string `json:"csv"`
+}
+
+// PlaceImportJob defines model for PlaceImportJob.
+type PlaceImportJob struct {
+	Id       int32             `json:"id"`
+	Inserted int               `json:"inserted"`
+	Message  *string           `json:"message,omitempty"`
+	Status   PlaceImportStatus `json:"status"`
+	Total    int               `json:"total"`
+}
+
+// PlaceImportPreview defines model for PlaceImportPreview.
+type PlaceImportPreview struct {
+	Errors []PlaceImportError `json:"errors"`
+	Rows   []PlaceImportRow   `json:"rows"`
+}
+
+// PlaceImportRow defines model for PlaceImportRow.
+type PlaceImportRow struct {
+	// Category sightseeing は観光、nature は自然、food は食事。
+	Category Category `json:"category"`
+
+	// Latitude 緯度（度）。背景地図のWebメルカトル表示範囲に合わせます。
+	Latitude float64 `json:"latitude"`
+
+	// Line CSV内のレコードが始まる物理行。ヘッダーは1行目。
+	Line int `json:"line"`
+
+	// Longitude 経度（度）。
+	Longitude float64 `json:"longitude"`
+
+	// Memo 場所のメモ。メモがない場合は空文字を指定します。
+	Memo Memo `json:"memo"`
+
+	// Name 場所の名前。Unicodeの空白文字のみの値は400になります。
+	Name string `json:"name"`
+}
+
+// PlaceImportStatus defines model for PlaceImportStatus.
+type PlaceImportStatus string
 
 // PlaceInput defines model for PlaceInput.
 type PlaceInput struct {
@@ -368,10 +429,18 @@ type Unauthorized = Error
 // WriteForbidden defines model for WriteForbidden.
 type WriteForbidden = Error
 
+// PlaceImportCSV defines model for PlaceImportCSV.
+type PlaceImportCSV = PlaceImportInput
+
 // UpdateAreaParams defines parameters for UpdateArea.
 type UpdateAreaParams struct {
 	// IfMatch 詳細取得時の ETag を引用符も含めて指定します。タグ1個を受け付けます。
 	IfMatch AreaETag `json:"If-Match"`
+}
+
+// StartPlaceImportParams defines parameters for StartPlaceImport.
+type StartPlaceImportParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
 // ListPlacesParams defines parameters for ListPlaces.
@@ -433,6 +502,12 @@ type CreateAreaJSONRequestBody = AreaInput
 // UpdateAreaJSONRequestBody defines body for UpdateArea for application/json ContentType.
 type UpdateAreaJSONRequestBody = AreaInput
 
+// StartPlaceImportJSONRequestBody defines body for StartPlaceImport for application/json ContentType.
+type StartPlaceImportJSONRequestBody = PlaceImportInput
+
+// ValidatePlaceImportJSONRequestBody defines body for ValidatePlaceImport for application/json ContentType.
+type ValidatePlaceImportJSONRequestBody = PlaceImportInput
+
 // CreatePlaceJSONRequestBody defines body for CreatePlace for application/json ContentType.
 type CreatePlaceJSONRequestBody = PlaceInput
 
@@ -471,12 +546,27 @@ type ServerInterface interface {
 	// 担当変更と巡回計画の承認結果を購読する
 	// (GET /events)
 	StreamEvents(w http.ResponseWriter, r *http.Request)
+	// 自分が受け付けた最近のCSV登録ジョブを取得する
+	// (GET /place-imports)
+	ListPlaceImports(w http.ResponseWriter, r *http.Request)
+	// CSVの一括登録を受け付ける
+	// (POST /place-imports)
+	StartPlaceImport(w http.ResponseWriter, r *http.Request, params StartPlaceImportParams)
+	// CSVを検証し、登録予定の行を取得する
+	// (POST /place-imports/validate)
+	ValidatePlaceImport(w http.ResponseWriter, r *http.Request)
+	// 自分が受け付けたCSV登録の進捗・結果を取得する
+	// (GET /place-imports/{jobId})
+	GetPlaceImport(w http.ResponseWriter, r *http.Request, jobId int32)
 	// 場所の一覧を取得・検索する
 	// (GET /places)
 	ListPlaces(w http.ResponseWriter, r *http.Request, params ListPlacesParams)
 	// 場所を登録する
 	// (POST /places)
 	CreatePlace(w http.ResponseWriter, r *http.Request)
+	// 拠点台帳をCSVで出力する
+	// (GET /places.csv)
+	ExportPlaces(w http.ResponseWriter, r *http.Request)
 	// 地図の表示範囲内のピンを取得する
 	// (GET /places/pins)
 	ListPlacePins(w http.ResponseWriter, r *http.Request, params ListPlacePinsParams)
@@ -695,6 +785,127 @@ func (siw *ServerInterfaceWrapper) StreamEvents(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListPlaceImports operation middleware
+func (siw *ServerInterfaceWrapper) ListPlaceImports(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPlaceImports(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartPlaceImport operation middleware
+func (siw *ServerInterfaceWrapper) StartPlaceImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartPlaceImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartPlaceImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ValidatePlaceImport operation middleware
+func (siw *ServerInterfaceWrapper) ValidatePlaceImport(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ValidatePlaceImport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPlaceImport operation middleware
+func (siw *ServerInterfaceWrapper) GetPlaceImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlaceImport(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPlaces operation middleware
 func (siw *ServerInterfaceWrapper) ListPlaces(w http.ResponseWriter, r *http.Request) {
 
@@ -763,6 +974,26 @@ func (siw *ServerInterfaceWrapper) CreatePlace(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreatePlace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportPlaces operation middleware
+func (siw *ServerInterfaceWrapper) ExportPlaces(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportPlaces(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1540,8 +1771,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc("GET "+options.BaseURL+"/areas/{areaId}", wrapper.GetArea)
 	m.HandleFunc("PUT "+options.BaseURL+"/areas/{areaId}", wrapper.UpdateArea)
 	m.HandleFunc("GET "+options.BaseURL+"/events", wrapper.StreamEvents)
+	m.HandleFunc("GET "+options.BaseURL+"/place-imports", wrapper.ListPlaceImports)
+	m.HandleFunc("POST "+options.BaseURL+"/place-imports", wrapper.StartPlaceImport)
+	m.HandleFunc("POST "+options.BaseURL+"/place-imports/validate", wrapper.ValidatePlaceImport)
+	m.HandleFunc("GET "+options.BaseURL+"/place-imports/{jobId}", wrapper.GetPlaceImport)
 	m.HandleFunc("GET "+options.BaseURL+"/places", wrapper.ListPlaces)
 	m.HandleFunc("POST "+options.BaseURL+"/places", wrapper.CreatePlace)
+	m.HandleFunc("GET "+options.BaseURL+"/places.csv", wrapper.ExportPlaces)
 	m.HandleFunc("GET "+options.BaseURL+"/places/pins", wrapper.ListPlacePins)
 	m.HandleFunc("DELETE "+options.BaseURL+"/places/{placeId}", wrapper.DeletePlace)
 	m.HandleFunc("GET "+options.BaseURL+"/places/{placeId}", wrapper.GetPlace)

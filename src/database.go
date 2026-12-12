@@ -42,7 +42,7 @@ func initializeDatabase(db *sql.DB, initialPassword string, samplePlaces bool) e
 	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	const currentVersion = 7
+	const currentVersion = 8
 	if version == currentVersion {
 		return nil
 	}
@@ -144,10 +144,29 @@ func initializeDatabase(db *sql.DB, initialPassword string, samplePlaces bool) e
 			return err
 		}
 	}
+	if version < 7 {
+		if _, err := tx.ExecContext(ctx, `
+			CREATE INDEX places_by_latitude ON places (latitude, longitude);
+			CREATE INDEX places_by_category ON places (category);
+		`); err != nil {
+			return err
+		}
+	}
 	if _, err := tx.ExecContext(ctx, `
-		CREATE INDEX places_by_latitude ON places (latitude, longitude);
-		CREATE INDEX places_by_category ON places (category);
-		PRAGMA user_version = 7;
+		CREATE TABLE place_import_jobs (
+			id INTEGER PRIMARY KEY CHECK (id <= 2147483647),
+			owner_id INTEGER NOT NULL REFERENCES users(id),
+			request_key TEXT NOT NULL,
+			input_hash BLOB NOT NULL,
+			rows_json TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'completed', 'failed')),
+			total INTEGER NOT NULL,
+			inserted INTEGER NOT NULL DEFAULT 0,
+			message TEXT,
+			UNIQUE (owner_id, request_key)
+		);
+		CREATE INDEX place_import_jobs_by_status ON place_import_jobs(status, id);
+		PRAGMA user_version = 8;
 	`); err != nil {
 		return err
 	}

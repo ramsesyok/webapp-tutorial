@@ -20,6 +20,8 @@ type rowQuerier interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
+const insertPlaceSQL = "INSERT INTO places (name, category, longitude, latitude, memo) VALUES (?, ?, ?, ?, ?)"
+
 func readAccessiblePlace(r *http.Request, db rowQuerier, id PlaceId) (Place, error) {
 	place, err := scanPlace(db.QueryRowContext(r.Context(), `
 		SELECT id, name, category, longitude, latitude, memo, assignee_id FROM places WHERE id = ?
@@ -52,11 +54,9 @@ func (api placeAPI) CreatePlace(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, invalidJSONBody)
 		return
 	}
-	place, err := scanPlace(api.db.QueryRowContext(r.Context(), `
-		INSERT INTO places (name, category, longitude, latitude, memo)
-		VALUES (?, ?, ?, ?, ?)
-		RETURNING id, name, category, longitude, latitude, memo, assignee_id
-	`, input.Name, input.Category, input.Longitude, input.Latitude, input.Memo))
+	place, err := scanPlace(api.db.QueryRowContext(r.Context(), insertPlaceSQL+
+		" RETURNING id, name, category, longitude, latitude, memo, assignee_id",
+		input.Name, input.Category, input.Longitude, input.Latitude, input.Memo))
 	if err != nil {
 		databaseError(w, err)
 		return
