@@ -10,20 +10,24 @@ import (
 )
 
 func openDatabase(filename, initialPassword string) (*sql.DB, error) {
+	return openDatabaseWithSamples(filename, initialPassword, false)
+}
+
+func openDatabaseWithSamples(filename, initialPassword string, samplePlaces bool) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", filename)
 	if err != nil {
 		return nil, err
 	}
 	// One connection is sufficient for the tutorial and serializes writes.
 	db.SetMaxOpenConns(1)
-	if err := initializeDatabase(db, initialPassword); err != nil {
+	if err := initializeDatabase(db, initialPassword, samplePlaces); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("initialize SQLite: %w", err)
 	}
 	return db, nil
 }
 
-func initializeDatabase(db *sql.DB, initialPassword string) error {
+func initializeDatabase(db *sql.DB, initialPassword string, samplePlaces bool) error {
 	ctx := context.Background()
 	if _, err := db.ExecContext(ctx, "PRAGMA foreign_keys = ON"); err != nil {
 		return err
@@ -38,10 +42,11 @@ func initializeDatabase(db *sql.DB, initialPassword string) error {
 	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version == 5 {
+	const currentVersion = 7
+	if version == currentVersion {
 		return nil
 	}
-	if version < 0 || version > 5 {
+	if version < 0 || version > currentVersion {
 		return fmt.Errorf("unsupported database version %d", version)
 	}
 
@@ -62,6 +67,11 @@ func initializeDatabase(db *sql.DB, initialPassword string) error {
 			('台北の夜市', 'food', 121.5246, 25.0879, '屋台料理を食べたい');
 		`); err != nil {
 			return err
+		}
+		if samplePlaces {
+			if err := seedSearchPlaces(ctx, tx); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -129,7 +139,16 @@ func initializeDatabase(db *sql.DB, initialPassword string) error {
 			return err
 		}
 	}
-	if err := migrateToLevel5(ctx, tx); err != nil {
+	if version < 5 {
+		if err := migrateToLevel5(ctx, tx); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `
+		CREATE INDEX places_by_latitude ON places (latitude, longitude);
+		CREATE INDEX places_by_category ON places (category);
+		PRAGMA user_version = 7;
+	`); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {

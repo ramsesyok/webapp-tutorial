@@ -28,6 +28,7 @@ import (
 func main() {
 	port := flag.Int("port", 8080, "HTTP port on 127.0.0.1")
 	dbPath := flag.String("db", "places.sqlite", "SQLite database file")
+	samplePlaces := flag.Bool("sample-places", false, "Add example places when creating a new database")
 	dist := flag.String("dist", "dist", "SPA build directory")
 	spaOrigin := flag.String("spa-origin", "http://127.0.0.1:5173", "Allowed SPA origin for API writes")
 	secureCookie := flag.Bool("secure-cookie", false, "Set Secure on session cookies when accessed via HTTPS")
@@ -42,7 +43,7 @@ func main() {
 		log.Fatal("spa-origin must be an HTTP(S) origin, for example http://127.0.0.1:5173")
 	}
 	listenAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(*port))
-	db, err := openDatabase(*dbPath, os.Getenv("TUTORIAL_INITIAL_PASSWORD"))
+	db, err := openDatabaseWithSamples(*dbPath, os.Getenv("TUTORIAL_INITIAL_PASSWORD"), *samplePlaces)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -62,7 +63,7 @@ func main() {
 }
 
 func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bool) (http.Handler, error) {
-	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel6)
+	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel7)
 	if err != nil {
 		return nil, fmt.Errorf("load OpenAPI: %w", err)
 	}
@@ -113,7 +114,7 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 	})
 	mux.HandleFunc("GET /swagger/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
-		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel6))
+		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel7))
 	})
 	mux.Handle("GET /swagger/", v5emb.New(spec.Info.Title, "/swagger/openapi.yaml", "/swagger/"))
 	mux.Handle("/", spaHandler(dist))

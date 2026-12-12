@@ -18,7 +18,7 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 
 ## レベル別の教材
 
-レベル0〜6の学習資料、実装例、対応するOpenAPI定義を収録しています。バックエンドの起動手順は各レベル共通です。[教材と起動手順](docs/README.md)
+レベル0〜7の学習資料、実装例、対応するOpenAPI定義を収録しています。バックエンドの起動手順は各レベル共通です。[教材と起動手順](docs/README.md)
 
 | レベル | 主な課題 | 実装例 | API定義 |
 | --- | --- | --- | --- |
@@ -29,10 +29,10 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 | [4](docs/level4.md) | 担当エリアの多角形描画・編集、同時更新時の競合処理 | [起動・確認手順](examples/orval/level4/README.md) | [OpenAPI](schema/level4/openapi.yaml) |
 | [5](tutorial-plan.md#レベル5巡回経路を作り承認を受ける) | 巡回経路の編集、申請・承認・差し戻し | [Orval版の起動・確認手順](examples/orval/level5/README.md) | [OpenAPI](schema/level5/openapi.yaml) |
 | [6](docs/level6.md) | 担当変更と承認結果のSSE通知、再接続 | [Orval版の起動・確認手順](examples/orval/level6/README.md) | [OpenAPI](schema/level6/openapi.yaml) |
+| [7](docs/level7.md) | 拠点一覧のページング、地図の範囲検索、クラスタ表示 | [Orval版の起動・確認手順](examples/orval/level7/README.md) | [OpenAPI](schema/level7/openapi.yaml) |
 
-### レベル7〜9の計画
+### レベル8〜9の計画
 
-- **レベル7**　大量の拠点を扱うページング、地図の範囲検索、ピンのクラスタ表示
 - **レベル8**　拠点台帳のCSV入出力と、非同期ジョブの進捗表示
 - **レベル9**　WebSocketによる共同編集状況の共有
 
@@ -48,14 +48,14 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 ```text
 .
 ├── docs/               レベル別の学習資料、起動手順、コード生成の比較
-├── examples/           レベル0〜6のSPA実装例と各レベルのREADME
+├── examples/           レベル0〜7のSPA実装例と各レベルのREADME
 │   ├── orval/          Orval版
-│   │   └── level0/ … level6/
+│   │   └── level0/ … level7/
 │   └── heyapi/         Hey API版
 │       └── level0/ … level4/
 ├── schema/
 │   ├── openapi.yaml    レベル0のOpenAPI定義
-│   └── level1/ … level6/ 各レベルの openapi.yaml
+│   └── level1/ … level7/ 各レベルの openapi.yaml
 ├── src/                Goバックエンド、APIの生成コード、テスト
 ├── map/world.pmtiles   バックエンドに同梱する背景地図
 ├── assets.go           地図とOpenAPI定義を実行ファイルに埋め込む設定

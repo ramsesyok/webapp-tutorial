@@ -191,6 +191,8 @@ func TestAreaAndAuditHistoryMigration(t *testing.T) {
 				DROP TABLE audit_history;
 				DROP TABLE route_plan_stops;
 				DROP TABLE route_plans;
+				DROP INDEX places_by_latitude;
+				DROP INDEX places_by_category;
 				CREATE TABLE assignment_history (
 					id INTEGER PRIMARY KEY,
 					place_id INTEGER NOT NULL,
@@ -233,8 +235,8 @@ func TestAreaAndAuditHistoryMigration(t *testing.T) {
 			admin := loginForTest(t, handler, nil)
 
 			var currentVersion int
-			if err := migrated.QueryRow("PRAGMA user_version").Scan(&currentVersion); err != nil || currentVersion != 5 {
-				t.Fatalf("want database version 5, got %d (%v)", currentVersion, err)
+			if err := migrated.QueryRow("PRAGMA user_version").Scan(&currentVersion); err != nil || currentVersion != 7 {
+				t.Fatalf("want database version 7, got %d (%v)", currentVersion, err)
 			}
 			var history []AssignmentChange
 			readAPIResponse(t, apiRequest(handler, "GET", "/api/places/1/assignment-history", "", "", admin), http.StatusOK, &history)
