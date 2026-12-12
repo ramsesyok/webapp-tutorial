@@ -46,7 +46,7 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 **完了条件**　A→B→CをA→C→Bに変えると地図と一覧が同期し、再読み込み後も順序が残る。申請中の経路変更はAPIでも拒否され、差し戻された計画は再編集できる。詳細から承認履歴をたどれる。
 
-[レベル5のバックエンド確認手順](docs/level5-backend.md)にAPI契約とSwagger UIでの操作を記載する。
+[Orval実装例](examples/orval/level5/README.md)で画面からAPIをたどれる。[バックエンド確認手順](docs/level5-backend.md)にAPI契約とSwagger UIでの操作を記載する。
 
 ### レベル6　担当変更と承認結果をSSEで通知する
 

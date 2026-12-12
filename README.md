@@ -18,7 +18,7 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 
 ## レベル別の教材
 
-レベル0〜4の学習資料、実装例、対応するOpenAPI定義を収録しています。バックエンドの起動手順は各レベル共通です。[教材と起動手順](docs/README.md)
+レベル0〜5の学習資料、実装例、対応するOpenAPI定義を収録しています。バックエンドの起動手順は各レベル共通です。[教材と起動手順](docs/README.md)
 
 | レベル | 主な課題 | 実装例 | API定義 |
 | --- | --- | --- | --- |
@@ -27,10 +27,10 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 | [2](docs/level2.md) | ログイン・ログアウト、Cookieセッション | [起動・確認手順](examples/orval/level2/README.md) | [OpenAPI](schema/level2/openapi.yaml) |
 | [3](docs/level3.md) | ユーザー管理、担当拠点に応じた認可、変更履歴 | [起動・確認手順](examples/orval/level3/README.md) | [OpenAPI](schema/level3/openapi.yaml) |
 | [4](docs/level4.md) | 担当エリアの多角形描画・編集、同時更新時の競合処理 | [起動・確認手順](examples/orval/level4/README.md) | [OpenAPI](schema/level4/openapi.yaml) |
+| [5](tutorial-plan.md#レベル5巡回経路を作り承認を受ける) | 巡回経路の編集、申請・承認・差し戻し | [Orval版の起動・確認手順](examples/orval/level5/README.md) | [OpenAPI](schema/level5/openapi.yaml) |
 
-### レベル5〜9の計画
+### レベル6〜9の計画
 
-- **レベル5**　巡回経路の編集と、計画の申請・承認・差し戻し（[バックエンドの確認手順](docs/level5-backend.md)）
 - **レベル6**　担当変更や承認結果のSSE通知と再接続
 - **レベル7**　大量の拠点を扱うページング、地図の範囲検索、ピンのクラスタ表示
 - **レベル8**　拠点台帳のCSV入出力と、非同期ジョブの進捗表示
@@ -41,16 +41,16 @@ Reactの公式クイックスタートで基本を学んだあと、ログイン
 ## 実装例の読み方
 
 - **画面からコードをたどる**　レベル0のOrval版には、起動、Reactの状態管理、地図操作、API呼び出しをソース上で順に読めるVS Code用のツアーがあります。[CodeTourの使い方](examples/orval/level0/README.md#codetourでorval版を読む)
-- **APIコード生成を比べる**　Orval版とHey API版は、同じOpenAPI定義とバックエンドを使い、同じ画面操作を試せます。生成されたAPIクライアントやZodスキーマの使い方、保存後の再取得、エラーや編集競合の扱いを比較できます。[OrvalとHey APIの技術比較](docs/orval-hey-api-comparison.md)
+- **APIコード生成を比べる**　レベル0〜4では、Orval版とHey API版で同じOpenAPI定義とバックエンドを使い、同じ画面操作を試せます。生成されたAPIクライアントやZodスキーマの使い方、保存後の再取得、エラーや編集競合の扱いを比較できます。[OrvalとHey APIの技術比較](docs/orval-hey-api-comparison.md)
 
 ## リポジトリの構成
 
 ```text
 .
 ├── docs/               レベル別の学習資料、起動手順、コード生成の比較
-├── examples/           レベル0〜4のSPA実装例と各レベルのREADME
+├── examples/           レベル0〜5のSPA実装例と各レベルのREADME
 │   ├── orval/          Orval版
-│   │   └── level0/ … level4/
+│   │   └── level0/ … level5/
 │   └── heyapi/         Hey API版
 │       └── level0/ … level4/
 ├── schema/
