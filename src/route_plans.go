@@ -24,6 +24,10 @@ func (plan storedRoutePlan) etag() string {
 	return fmt.Sprintf(`"route-plan-%d-v%d"`, plan.summary.Id, plan.version)
 }
 
+func canViewRoutePlan(user User, plan storedRoutePlan) bool {
+	return user.Role == Admin || user.Id == plan.summary.CreatorId
+}
+
 func (api routePlanAPI) ListRoutePlans(w http.ResponseWriter, r *http.Request) {
 	user := requestSession(r).user
 	rows, err := api.db.QueryContext(r.Context(), `
@@ -67,7 +71,7 @@ func (api routePlanAPI) GetRoutePlan(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	user := requestSession(r).user
-	if user.Role != Admin && user.Id != plan.summary.CreatorId {
+	if !canViewRoutePlan(user, plan) {
 		forbidden(w)
 		return
 	}
@@ -85,7 +89,7 @@ func (api routePlanAPI) CreateRoutePlan(w http.ResponseWriter, r *http.Request) 
 	}
 	defer tx.Rollback()
 
-	if !validateRoutePlanPlaces(w, r, tx, input.PlaceIds) {
+	if !validateRoutePlanPlaces(w, r.Context(), tx, requestSession(r).user, input.PlaceIds) {
 		return
 	}
 	ctx := r.Context()
@@ -115,11 +119,19 @@ func (api routePlanAPI) UpdateRoutePlan(w http.ResponseWriter, r *http.Request, 
 	}
 	defer tx.Rollback()
 
-	plan, ok := routePlanForChange(w, r, tx, id, params.IfMatch, Draft)
-	if !ok || !validateRoutePlanPlaces(w, r, tx, input.PlaceIds) {
+	plan, ok := routePlanForChange(w, r, tx, id, params.IfMatch, Draft, true)
+	if !ok {
 		return
 	}
 	ctx := r.Context()
+	creator, err := routePlanCreator(ctx, tx, plan)
+	if err != nil {
+		databaseError(w, err)
+		return
+	}
+	if !validateRoutePlanPlaces(w, ctx, tx, creator, input.PlaceIds) {
+		return
+	}
 	saved, err := scanRoutePlan(tx.QueryRowContext(ctx, `
 		UPDATE route_plans SET name = ?, version = version + 1
 		WHERE id = ? AND version = ?
@@ -155,7 +167,7 @@ func (api routePlanAPI) changeRoutePlanStatus(w http.ResponseWriter, r *http.Req
 	}
 	defer tx.Rollback()
 
-	plan, ok := routePlanForChange(w, r, tx, id, ifMatch, from)
+	plan, ok := routePlanForChange(w, r, tx, id, ifMatch, from, false)
 	if !ok {
 		return
 	}
@@ -171,7 +183,7 @@ func (api routePlanAPI) changeRoutePlanStatus(w http.ResponseWriter, r *http.Req
 			return
 		}
 		// 下書きを保存してから申請するまでの間に、拠点の担当が変更されることがある。
-		if !validateRoutePlanPlaces(w, r, tx, placeIDs) {
+		if !validateRoutePlanPlaces(w, ctx, tx, requestSession(r).user, placeIDs) {
 			return
 		}
 	}
@@ -232,7 +244,7 @@ func (api routePlanAPI) beginRoutePlanWrite(w http.ResponseWriter, r *http.Reque
 	return nil, false
 }
 
-func routePlanForChange(w http.ResponseWriter, r *http.Request, tx *sql.Tx, id RoutePlanId, ifMatch string, requiredStatus RoutePlanStatus) (storedRoutePlan, bool) {
+func routePlanForChange(w http.ResponseWriter, r *http.Request, tx *sql.Tx, id RoutePlanId, ifMatch string, requiredStatus RoutePlanStatus, sharedEdit bool) (storedRoutePlan, bool) {
 	user := requestSession(r).user
 	if requiredStatus == Submitted && !requireAdmin(w, r) {
 		return storedRoutePlan{}, false
@@ -242,7 +254,7 @@ func routePlanForChange(w http.ResponseWriter, r *http.Request, tx *sql.Tx, id R
 		routePlanReadError(w, err)
 		return storedRoutePlan{}, false
 	}
-	if requiredStatus == Draft && user.Id != plan.summary.CreatorId {
+	if requiredStatus == Draft && user.Id != plan.summary.CreatorId && !(sharedEdit && user.Role == Admin) {
 		forbidden(w)
 		return storedRoutePlan{}, false
 	}
@@ -268,9 +280,9 @@ func readRoutePlanInput(w http.ResponseWriter, r *http.Request) (RoutePlanInput,
 	return input, true
 }
 
-func validateRoutePlanPlaces(w http.ResponseWriter, r *http.Request, tx *sql.Tx, ids []PlaceId) bool {
+func validateRoutePlanPlaces(w http.ResponseWriter, ctx context.Context, tx *sql.Tx, user User, ids []PlaceId) bool {
 	for _, id := range ids {
-		_, err := readAccessiblePlace(r, tx, id)
+		_, err := readPlaceForUser(ctx, tx, user, id)
 		if errors.Is(err, sql.ErrNoRows) || errors.Is(err, errForbidden) {
 			invalidInputField(w, "placeIds", "選択できない拠点が含まれています。")
 			return false
@@ -283,8 +295,14 @@ func validateRoutePlanPlaces(w http.ResponseWriter, r *http.Request, tx *sql.Tx,
 	return true
 }
 
-func readRoutePlan(ctx context.Context, tx *sql.Tx, id RoutePlanId) (storedRoutePlan, error) {
-	return scanRoutePlan(tx.QueryRowContext(ctx, `
+func routePlanCreator(ctx context.Context, db rowQuerier, plan storedRoutePlan) (User, error) {
+	creator := User{Id: plan.summary.CreatorId}
+	err := db.QueryRowContext(ctx, "SELECT role FROM users WHERE id = ?", creator.Id).Scan(&creator.Role)
+	return creator, err
+}
+
+func readRoutePlan(ctx context.Context, db rowQuerier, id RoutePlanId) (storedRoutePlan, error) {
+	return scanRoutePlan(db.QueryRowContext(ctx, `
 		SELECT id, name, creator_id, status, version FROM route_plans WHERE id = ?
 	`, id))
 }

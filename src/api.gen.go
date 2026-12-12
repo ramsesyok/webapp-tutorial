@@ -451,6 +451,9 @@ type ListPlacesParams struct {
 	// Category カテゴリの完全一致。省略すると全カテゴリが対象です。
 	Category *PlaceCategory `form:"category,omitempty" json:"category,omitempty"`
 
+	// AssigneeId 担当者の完全一致。管理者が共同編集するとき、計画の作成者が担当する訪問先を絞り込みます。閲覧権限は引き続き適用されます。
+	AssigneeId *UserId `form:"assigneeId,omitempty" json:"assigneeId,omitempty"`
+
 	// Page 先頭を1とするページ番号。
 	Page *int `form:"page,omitempty" json:"page,omitempty"`
 
@@ -600,6 +603,9 @@ type ServerInterface interface {
 	// 申請中の巡回計画を承認する
 	// (POST /route-plans/{routePlanId}/approve)
 	ApproveRoutePlan(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId, params ApproveRoutePlanParams)
+	// 巡回計画の編集中の状態をWebSocketで共有する
+	// (GET /route-plans/{routePlanId}/presence)
+	ConnectRoutePlanPresence(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId)
 	// 申請中の巡回計画を下書きに差し戻す
 	// (POST /route-plans/{routePlanId}/return)
 	ReturnRoutePlan(w http.ResponseWriter, r *http.Request, routePlanId RoutePlanId, params ReturnRoutePlanParams)
@@ -933,6 +939,14 @@ func (siw *ServerInterfaceWrapper) ListPlaces(w http.ResponseWriter, r *http.Req
 	err = runtime.BindQueryParameter("form", true, false, "category", r.URL.Query(), &params.Category)
 	if err != nil {
 		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "assigneeId" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "assigneeId", r.URL.Query(), &params.AssigneeId)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assigneeId", Err: err})
 		return
 	}
 
@@ -1403,6 +1417,37 @@ func (siw *ServerInterfaceWrapper) ApproveRoutePlan(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ConnectRoutePlanPresence operation middleware
+func (siw *ServerInterfaceWrapper) ConnectRoutePlanPresence(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "routePlanId" -------------
+	var routePlanId RoutePlanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "routePlanId", r.PathValue("routePlanId"), &routePlanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "routePlanId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectRoutePlanPresence(w, r, routePlanId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReturnRoutePlan operation middleware
 func (siw *ServerInterfaceWrapper) ReturnRoutePlan(w http.ResponseWriter, r *http.Request) {
 
@@ -1789,6 +1834,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc("GET "+options.BaseURL+"/route-plans/{routePlanId}", wrapper.GetRoutePlan)
 	m.HandleFunc("PUT "+options.BaseURL+"/route-plans/{routePlanId}", wrapper.UpdateRoutePlan)
 	m.HandleFunc("POST "+options.BaseURL+"/route-plans/{routePlanId}/approve", wrapper.ApproveRoutePlan)
+	m.HandleFunc("GET "+options.BaseURL+"/route-plans/{routePlanId}/presence", wrapper.ConnectRoutePlanPresence)
 	m.HandleFunc("POST "+options.BaseURL+"/route-plans/{routePlanId}/return", wrapper.ReturnRoutePlan)
 	m.HandleFunc("POST "+options.BaseURL+"/route-plans/{routePlanId}/submit", wrapper.SubmitRoutePlan)
 	m.HandleFunc("DELETE "+options.BaseURL+"/session", wrapper.DeleteSession)

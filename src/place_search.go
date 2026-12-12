@@ -51,6 +51,9 @@ func (api placeAPI) ListPlaces(w http.ResponseWriter, r *http.Request, params Li
 		pageSize = *params.PageSize
 	}
 	search := searchPlaces(requestSession(r).user, params.Q, params.Category)
+	if params.AssigneeId != nil {
+		search.add("assignee_id = ?", *params.AssigneeId)
+	}
 	ctx := r.Context()
 	tx, err := api.db.BeginTx(ctx, nil)
 	if err != nil {
