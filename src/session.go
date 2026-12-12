@@ -71,16 +71,26 @@ func (api sessionAPI) authenticate(ctx context.Context, input *openapi3filter.Au
 		return errUnauthenticated
 	}
 	session := ctx.Value(sessionContextKey{}).(*authenticatedSession)
+	user, err := api.readSessionUser(ctx, tokenHash)
+	if err != nil {
+		return err
+	}
+	session.user = user
+	session.tokenHash = tokenHash
+	return nil
+}
+
+func (api sessionAPI) readSessionUser(ctx context.Context, tokenHash [sha256.Size]byte) (User, error) {
+	var user User
 	err := api.db.QueryRowContext(ctx, `
 		SELECT users.id, users.login_id, users.role, users.active
 		FROM sessions JOIN users ON users.id = sessions.user_id
 		WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.active = 1
-	`, tokenHash[:], time.Now().Unix()).Scan(&session.user.Id, &session.user.LoginId, &session.user.Role, &session.user.Active)
+	`, tokenHash[:], time.Now().Unix()).Scan(&user.Id, &user.LoginId, &user.Role, &user.Active)
 	if errors.Is(err, sql.ErrNoRows) {
-		return errUnauthenticated
+		return User{}, errUnauthenticated
 	}
-	session.tokenHash = tokenHash
-	return err
+	return user, err
 }
 
 func (api sessionAPI) CreateSession(w http.ResponseWriter, r *http.Request) {

@@ -13,7 +13,8 @@ import (
 )
 
 type placeAPI struct {
-	db *sql.DB
+	db     *sql.DB
+	events *eventHub
 }
 
 type rowQuerier interface {

@@ -73,6 +73,9 @@ func (api placeAPI) SetPlaceAssignee(w http.ResponseWriter, r *http.Request, id 
 		databaseError(w, err)
 		return
 	}
+	api.events.publish(changeEvent{
+		kind: placeAssignmentChanged, resourceID: id, previousAssigneeID: previous, assigneeID: next,
+	})
 	place.AssigneeId = next
 	writeJSON(w, http.StatusOK, place)
 }

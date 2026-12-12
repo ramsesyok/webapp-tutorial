@@ -23,3 +23,6 @@ var OpenAPILevel4 []byte
 
 //go:embed schema/level5/openapi.yaml
 var OpenAPILevel5 []byte
+
+//go:embed schema/level6/openapi.yaml
+var OpenAPILevel6 []byte
