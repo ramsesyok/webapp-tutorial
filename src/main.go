@@ -62,7 +62,7 @@ func main() {
 }
 
 func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bool) (http.Handler, error) {
-	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel5)
+	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel6)
 	if err != nil {
 		return nil, fmt.Errorf("load OpenAPI: %w", err)
 	}
@@ -70,6 +70,7 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 		return nil, fmt.Errorf("validate OpenAPI: %w", err)
 	}
 	session := sessionAPI{db: db, secureCookie: secureCookie}
+	events := newEventHub()
 	validate := middleware.OapiRequestValidatorWithOptions(spec, &middleware.Options{
 		SilenceServersWarning: true, // The spec uses the relative server URL /api.
 		Options: openapi3filter.Options{
@@ -84,12 +85,14 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 		userAPI
 		areaAPI
 		routePlanAPI
+		eventAPI
 	}{
-		placeAPI:     placeAPI{db: db},
+		placeAPI:     placeAPI{db: db, events: events},
 		sessionAPI:   session,
 		userAPI:      userAPI{db: db},
 		areaAPI:      areaAPI{db: db},
-		routePlanAPI: routePlanAPI{db: db},
+		routePlanAPI: routePlanAPI{db: db, events: events},
+		eventAPI:     eventAPI{session: session, events: events},
 	}
 	apiRoutes := HandlerWithOptions(api, StdHTTPServerOptions{
 		BaseURL:     "/api",
@@ -110,7 +113,7 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 	})
 	mux.HandleFunc("GET /swagger/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
-		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel5))
+		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel6))
 	})
 	mux.Handle("GET /swagger/", v5emb.New(spec.Info.Title, "/swagger/openapi.yaml", "/swagger/"))
 	mux.Handle("/", spaHandler(dist))

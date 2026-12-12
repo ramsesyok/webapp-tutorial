@@ -435,6 +435,9 @@ type ServerInterface interface {
 	// 担当エリアを更新する
 	// (PUT /areas/{areaId})
 	UpdateArea(w http.ResponseWriter, r *http.Request, areaId AreaId, params UpdateAreaParams)
+	// 担当変更と巡回計画の承認結果を購読する
+	// (GET /events)
+	StreamEvents(w http.ResponseWriter, r *http.Request)
 	// 場所の一覧を取得・検索する
 	// (GET /places)
 	ListPlaces(w http.ResponseWriter, r *http.Request, params ListPlacesParams)
@@ -627,6 +630,26 @@ func (siw *ServerInterfaceWrapper) UpdateArea(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateArea(w, r, areaId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StreamEvents operation middleware
+func (siw *ServerInterfaceWrapper) StreamEvents(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StreamEvents(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1408,6 +1431,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc("POST "+options.BaseURL+"/areas", wrapper.CreateArea)
 	m.HandleFunc("GET "+options.BaseURL+"/areas/{areaId}", wrapper.GetArea)
 	m.HandleFunc("PUT "+options.BaseURL+"/areas/{areaId}", wrapper.UpdateArea)
+	m.HandleFunc("GET "+options.BaseURL+"/events", wrapper.StreamEvents)
 	m.HandleFunc("GET "+options.BaseURL+"/places", wrapper.ListPlaces)
 	m.HandleFunc("POST "+options.BaseURL+"/places", wrapper.CreatePlace)
 	m.HandleFunc("DELETE "+options.BaseURL+"/places/{placeId}", wrapper.DeletePlace)

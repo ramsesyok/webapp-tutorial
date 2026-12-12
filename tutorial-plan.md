@@ -54,6 +54,8 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 **完了条件**　管理者が計画を承認すると、別プロファイルで開いた担当者の画面に反映される。再接続時には自分が閲覧できる一覧と詳細を再取得し、切断中の変更も反映できる。
 
+[レベル6の演習課題](docs/level6.md)と[Orval実装例](examples/orval/level6/README.md)で、接続・再取得・詳細への移動を順に確認できる。
+
 ### レベル7　大量の拠点を一覧と地図で探す
 
 一覧にはサーバー側ページング、地図には表示範囲検索と縮尺に応じたピンのクラスタ表示を導入する。ページ番号と地図の表示範囲を別々に管理し、地図移動時は古いリクエストを取り消すか、その結果を破棄する。
@@ -74,7 +76,7 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 ## レベルごとのバックエンド改修プラン（講師向け）
 
-**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分で、レベル6以降のバックエンドは計画段階である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜5のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)、[レベル5](schema/level5/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
+**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分で、レベル7以降のバックエンドは計画段階である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜6のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)、[レベル5](schema/level5/openapi.yaml)、[レベル6](schema/level6/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
 
 各ZIPには該当タグから作った実行ファイル、README、`schema/openapi.yaml` を同梱する。各版のOpenAPIからGoコードを生成し、Swagger UIにもその版の定義を載せる。先の課題専用のAPI・テーブルは、その課題を導入する版で追加する。実行ファイルは版別のフォルダで起動し、各レベルの初期データでSQLiteを作成する。以下のAPI例は共通の接頭辞 `/api` を省略している。
 

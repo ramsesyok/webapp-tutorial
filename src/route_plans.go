@@ -11,7 +11,8 @@ import (
 )
 
 type routePlanAPI struct {
-	db *sql.DB
+	db     *sql.DB
+	events *eventHub
 }
 
 type storedRoutePlan struct {
@@ -191,7 +192,18 @@ func (api routePlanAPI) changeRoutePlanStatus(w http.ResponseWriter, r *http.Req
 		databaseError(w, err)
 		return
 	}
-	finishRoutePlan(w, ctx, tx, http.StatusOK, saved)
+	detail, err := commitRoutePlan(ctx, tx, saved)
+	if err != nil {
+		databaseError(w, err)
+		return
+	}
+	switch to {
+	case Approved:
+		api.events.publish(changeEvent{kind: routePlanApproved, resourceID: id, creatorID: saved.summary.CreatorId})
+	case Draft:
+		api.events.publish(changeEvent{kind: routePlanReturned, resourceID: id, creatorID: saved.summary.CreatorId})
+	}
+	writeRoutePlan(w, http.StatusOK, saved, detail)
 }
 
 func (api routePlanAPI) beginRoutePlanWrite(w http.ResponseWriter, r *http.Request) (*sql.Tx, bool) {
@@ -345,30 +357,40 @@ func readRoutePlanHistory(ctx context.Context, tx *sql.Tx, id RoutePlanId) ([]Ro
 }
 
 func finishRoutePlan(w http.ResponseWriter, ctx context.Context, tx *sql.Tx, status int, plan storedRoutePlan) {
+	detail, err := commitRoutePlan(ctx, tx, plan)
+	if err != nil {
+		databaseError(w, err)
+		return
+	}
+	writeRoutePlan(w, status, plan, detail)
+}
+
+func commitRoutePlan(ctx context.Context, tx *sql.Tx, plan storedRoutePlan) (RoutePlan, error) {
 	id := plan.summary.Id
 	placeIDs, err := readRoutePlanStops(ctx, tx, id)
 	if err != nil {
-		databaseError(w, err)
-		return
+		return RoutePlan{}, err
 	}
 	history, err := readRoutePlanHistory(ctx, tx, id)
 	if err != nil {
-		databaseError(w, err)
-		return
+		return RoutePlan{}, err
 	}
 	if err := tx.Commit(); err != nil {
-		databaseError(w, err)
-		return
+		return RoutePlan{}, err
 	}
-	if status == http.StatusCreated {
-		w.Header().Set("Location", fmt.Sprintf("/api/route-plans/%d", id))
-	}
-	w.Header().Set("ETag", plan.etag())
 	// 詳細の訪問順と履歴を、その版の計画と同じトランザクションから取得する。
-	writeJSON(w, status, RoutePlan{
+	return RoutePlan{
 		Id: id, Name: plan.summary.Name, CreatorId: plan.summary.CreatorId, Status: plan.summary.Status,
 		PlaceIds: placeIDs, History: history,
-	})
+	}, nil
+}
+
+func writeRoutePlan(w http.ResponseWriter, status int, plan storedRoutePlan, detail RoutePlan) {
+	if status == http.StatusCreated {
+		w.Header().Set("Location", fmt.Sprintf("/api/route-plans/%d", detail.Id))
+	}
+	w.Header().Set("ETag", plan.etag())
+	writeJSON(w, status, detail)
 }
 
 func routePlanReadError(w http.ResponseWriter, err error) {

@@ -1,0 +1,1199 @@
+openapi: 3.0.3
+info:
+  title: 訪問拠点 API（学習レベル6）
+  version: 6.0.0
+  description: 訪問拠点、担当エリア、巡回計画の編集・承認とSSE通知を扱う教材用APIです。
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+
+paths:
+  /events:
+    get:
+      operationId: streamEvents
+      summary: 担当変更と巡回計画の承認結果を購読する
+      description: |
+        同一オリジンから Cookie セッションを使い、EventSource で接続する。
+        イベント名は `notification`。各イベントの data 行に JSON で Notification を送る。
+        接続維持用のコメント行も送る。接続が開くたびに、一覧・詳細の GET で最新状態を取得する。
+        イベントIDと切断中のイベントの再配信は提供しない。
+      responses:
+        '200':
+          description: 接続中に通知を順次送るストリーム。
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                event: notification
+                data: {"type":"route-plan-approved","resourceId":12}
+
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /session:
+    post:
+      operationId: createSession
+      summary: ログインする
+      description: 配布されたログインIDとパスワードを送信すると、ブラウザーにセッションCookieが設定されます。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: ログインしたユーザー。
+          headers:
+            Set-Cookie:
+              description: ブラウザーに設定する HttpOnly・SameSite=Lax のセッションCookie。
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: 認証情報が正しくないか、ユーザーが無効です。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_CREDENTIALS
+                message: ログインIDまたはパスワードが正しくありません。
+        '403':
+          $ref: '#/components/responses/InvalidOrigin'
+    get:
+      operationId: getSession
+      summary: ログイン中のユーザーを取得する
+      responses:
+        '200':
+          description: ログイン中のユーザー。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      operationId: deleteSession
+      summary: ログアウトする
+      responses:
+        '204':
+          description: セッションを失効しました。レスポンスボディはありません。
+          headers:
+            Set-Cookie:
+              description: ブラウザーのセッションCookieを削除します。
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/InvalidOrigin'
+  /users:
+    get:
+      operationId: listUsers
+      summary: ユーザーの一覧を取得する
+      description: 管理者のみ。無効なユーザーも含め、IDの昇順で返します。
+      responses:
+        '200':
+          description: ユーザー一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createUser
+      summary: 担当者アカウントを作成する
+      description: 管理者のみ。有効な担当者アカウントを作成します。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserInput'
+      responses:
+        '201':
+          description: 作成した担当者。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '409':
+          description: ログインIDは登録済みです。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: LOGIN_ID_TAKEN
+                message: このログインIDはすでに使われています。
+  /users/{userId}/disabled:
+    put:
+      operationId: disableUser
+      summary: 担当者アカウントを無効にする
+      description: 管理者のみ。担当者のセッションも失効します。現在の担当割り当ては保持され、管理者が変更できます。
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UserId'
+      responses:
+        '204':
+          description: 担当者は無効です。
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          description: 指定したユーザーが見つかりません。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: USER_NOT_FOUND
+                message: 指定したユーザーが見つかりません。
+  /places:
+    get:
+      operationId: listPlaces
+      summary: 場所の一覧を取得・検索する
+      description: |
+        指定された検索条件をすべて満たす場所を、IDの昇順で返します。
+        管理者は全拠点、担当者は自分が担当する拠点を検索できます。メモを表示・編集するときは詳細を取得してください。
+      parameters:
+        - name: q
+          in: query
+          description: |
+            名前またはメモの部分一致です。検索語の前後の空白を取り除き、
+            英字の大文字と小文字を区別しません。空文字や空白のみの場合はキーワードによる絞り込みを行いません。
+          schema:
+            type: string
+            maxLength: 100
+          example: ベルリン
+        - name: category
+          in: query
+          description: カテゴリの完全一致。すべてのカテゴリを対象にする場合は、このパラメータを省略します。
+          schema:
+            $ref: '#/components/schemas/Category'
+      responses:
+        '200':
+          description: 検索結果。該当する場所がなければ空配列を返します。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlaceSummary'
+              examples:
+                matches:
+                  summary: 1件見つかった場合
+                  value:
+                    - id: 1
+                      name: ブランデンブルク門
+                      category: sightseeing
+                      longitude: 13.3777
+                      latitude: 52.5163
+                      assigneeId: null
+                empty:
+                  summary: 該当する場所がない場合
+                  value: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createPlace
+      summary: 場所を登録する
+      description: 管理者のみ。新しい拠点は未割り当てです。
+      requestBody:
+        $ref: '#/components/requestBodies/PlaceInput'
+      responses:
+        '201':
+          description: 登録した場所。
+          headers:
+            Location:
+              description: 登録した場所の取得先。
+              schema:
+                type: string
+              example: /api/places/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/InvalidPlaceInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+  /places/{placeId}:
+    parameters:
+      - name: placeId
+        in: path
+        required: true
+        description: サーバーが発行した場所のID。
+        schema:
+          $ref: '#/components/schemas/PlaceId'
+    get:
+      operationId: getPlace
+      summary: 場所を1件取得する
+      description: 管理者と、この拠点を担当するユーザーが取得できます。
+      responses:
+        '200':
+          description: 指定した場所。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updatePlace
+      summary: 場所の登録内容を更新する
+      description: 管理者と、この拠点を担当するユーザーが登録内容を更新できます。担当者の変更には担当割り当てAPIを使います。
+      requestBody:
+        $ref: '#/components/requestBodies/PlaceInput'
+      responses:
+        '200':
+          description: 更新後の場所。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/InvalidPlaceInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deletePlace
+      summary: 場所を削除する
+      description: 管理者のみ。
+      responses:
+        '204':
+          description: 削除しました。レスポンスボディはありません。
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PlaceInRoutePlanResponse'
+
+  /places/{placeId}/assignee:
+    put:
+      operationId: setPlaceAssignee
+      summary: 拠点の担当者を変更する
+      description: 管理者のみ。有効な担当者を指定するか、nullで割り当てを解除します。同じ担当者を指定した場合は変更履歴を追加しません。
+      parameters:
+        - name: placeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/PlaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentInput'
+      responses:
+        '200':
+          description: 担当者割り当て後の拠点。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /places/{placeId}/assignment-history:
+    get:
+      operationId: listAssignmentHistory
+      summary: 拠点の担当変更履歴を取得する
+      description: 管理者と、この拠点を現在担当するユーザーが取得できます。最新の変更から返します。
+      parameters:
+        - name: placeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/PlaceId'
+      responses:
+        '200':
+          description: 担当変更履歴。履歴がなければ空配列を返します。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignmentChange'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /areas:
+    get:
+      operationId: listAreas
+      summary: 担当エリアの一覧を取得する
+      description: 管理者には全エリア、担当者には自身の担当エリアをIDの昇順で返します。
+      responses:
+        '200':
+          description: 地図に表示する形状を含むエリア一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Area'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createArea
+      summary: 担当エリアを登録する
+      description: 管理者が有効な担当者を指定して登録します。
+      requestBody:
+        $ref: '#/components/requestBodies/AreaInput'
+      responses:
+        '201':
+          description: 登録したエリアと初回の版。
+          headers:
+            ETag:
+              $ref: '#/components/headers/AreaETag'
+            Location:
+              description: 登録したエリアの詳細URL。
+              schema:
+                type: string
+                example: /api/areas/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Area'
+        '400':
+          $ref: '#/components/responses/InvalidAreaInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+  /areas/{areaId}:
+    parameters:
+      - name: areaId
+        in: path
+        required: true
+        description: 担当エリアのID。
+        schema:
+          $ref: '#/components/schemas/AreaId'
+    get:
+      operationId: getArea
+      summary: 担当エリアの詳細と版を取得する
+      responses:
+        '200':
+          $ref: '#/components/responses/AreaWithETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/AreaNotFound'
+    put:
+      operationId: updateArea
+      summary: 担当エリアを更新する
+      description: |
+        管理者はすべての項目を、担当者は自分の担当エリアの名前と形状を更新できます。
+        詳細取得時の ETag と現在の版が一致した場合に保存します。
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: 詳細取得時の ETag を引用符も含めて指定します。タグ1個を受け付けます。
+          schema:
+            $ref: '#/components/schemas/AreaETag'
+          example: '"area-1-v1"'
+      requestBody:
+        $ref: '#/components/requestBodies/AreaInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/AreaWithETag'
+        '400':
+          $ref: '#/components/responses/InvalidAreaInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/AreaNotFound'
+        '412':
+          description: このエリアは取得後に更新されています。詳細を再取得してください。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: area_version_mismatch
+                message: 別の画面でこのエリアが更新されました。
+
+  /route-plans:
+    get:
+      operationId: listRoutePlans
+      summary: 巡回計画を一覧取得する
+      description: 管理者はすべての計画を、担当者は自分が作成した計画を取得できます。
+      responses:
+        '200':
+          description: 閲覧可能な巡回計画の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoutePlanSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createRoutePlan
+      summary: 巡回計画の下書きを登録する
+      description: ログイン中のユーザーが作成者になります。
+      requestBody:
+        $ref: '#/components/requestBodies/RoutePlanInput'
+      responses:
+        '201':
+          description: 登録した下書きと現在の版。
+          headers:
+            ETag:
+              $ref: '#/components/headers/RoutePlanETag'
+            Location:
+              description: 登録した巡回計画の詳細URL。
+              schema:
+                type: string
+                example: /api/route-plans/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutePlan'
+        '400':
+          $ref: '#/components/responses/InvalidRoutePlanInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+  /route-plans/{routePlanId}:
+    parameters:
+      - $ref: '#/components/parameters/RoutePlanId'
+    get:
+      operationId: getRoutePlan
+      summary: 巡回計画の詳細と承認履歴を取得する
+      description: 管理者と作成者が取得できます。
+      responses:
+        '200':
+          $ref: '#/components/responses/RoutePlanWithETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoutePlanNotFoundResponse'
+    put:
+      operationId: updateRoutePlan
+      summary: 下書きの名前と訪問順を更新する
+      description: 作成者のみ。訪問先の配列全体を、指定した順番で保存します。
+      parameters:
+        - $ref: '#/components/parameters/RoutePlanIfMatch'
+      requestBody:
+        $ref: '#/components/requestBodies/RoutePlanInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/RoutePlanWithETag'
+        '400':
+          $ref: '#/components/responses/InvalidRoutePlanInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/RoutePlanNotFoundResponse'
+        '409':
+          $ref: '#/components/responses/RoutePlanStateConflictResponse'
+        '412':
+          $ref: '#/components/responses/RoutePlanVersionMismatchResponse'
+  /route-plans/{routePlanId}/submit:
+    post:
+      operationId: submitRoutePlan
+      summary: 下書きを申請する
+      description: 作成者のみ。現在も選択できる拠点が2件以上必要です。状態を submitted に変更します。
+      parameters:
+        - $ref: '#/components/parameters/RoutePlanId'
+        - $ref: '#/components/parameters/RoutePlanIfMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/RoutePlanWithETag'
+        '400':
+          $ref: '#/components/responses/InvalidRoutePlanInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/RoutePlanNotFoundResponse'
+        '409':
+          $ref: '#/components/responses/RoutePlanStateConflictResponse'
+        '412':
+          $ref: '#/components/responses/RoutePlanVersionMismatchResponse'
+  /route-plans/{routePlanId}/approve:
+    post:
+      operationId: approveRoutePlan
+      summary: 申請中の巡回計画を承認する
+      description: 管理者のみ。状態を approved に変更します。
+      parameters:
+        - $ref: '#/components/parameters/RoutePlanId'
+        - $ref: '#/components/parameters/RoutePlanIfMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/RoutePlanWithETag'
+        '400':
+          $ref: '#/components/responses/InvalidRoutePlanInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/RoutePlanNotFoundResponse'
+        '409':
+          $ref: '#/components/responses/RoutePlanStateConflictResponse'
+        '412':
+          $ref: '#/components/responses/RoutePlanVersionMismatchResponse'
+  /route-plans/{routePlanId}/return:
+    post:
+      operationId: returnRoutePlan
+      summary: 申請中の巡回計画を下書きに差し戻す
+      description: 管理者のみ。状態を draft に変更し、作成者が再編集できるようにします。
+      parameters:
+        - $ref: '#/components/parameters/RoutePlanId'
+        - $ref: '#/components/parameters/RoutePlanIfMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/RoutePlanWithETag'
+        '400':
+          $ref: '#/components/responses/InvalidRoutePlanInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WriteForbidden'
+        '404':
+          $ref: '#/components/responses/RoutePlanNotFoundResponse'
+        '409':
+          $ref: '#/components/responses/RoutePlanStateConflictResponse'
+        '412':
+          $ref: '#/components/responses/RoutePlanVersionMismatchResponse'
+
+components:
+  parameters:
+    RoutePlanId:
+      name: routePlanId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/RoutePlanId'
+    RoutePlanIfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: 詳細または直前の書き込みレスポンスの ETag をそのまま指定します。版が古い場合は状態の確認より先に 412 を返します。
+      schema:
+        $ref: '#/components/schemas/RoutePlanETag'
+  headers:
+    RoutePlanETag:
+      required: true
+      description: 巡回計画の版。下書きの更新や状態遷移が確定するたびに変わります。
+      schema:
+        $ref: '#/components/schemas/RoutePlanETag'
+    AreaETag:
+      description: エリアのIDと版を含む強い ETag。
+      required: true
+      schema:
+        $ref: '#/components/schemas/AreaETag'
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: tutorial_session
+      description: >
+        POST /session でログインすると、同一オリジンへのリクエストにはブラウザーが自動的にCookieを送ります。
+        Swagger UIでも POST /session からログインしてください。
+  schemas:
+    Notification:
+      type: object
+      required: [type]
+      description: |
+        拠点IDは現在の担当者と管理者に、計画IDは作成者と管理者に送る。
+        担当を外れた利用者には places-refresh を送り、拠点IDを省略する。
+      properties:
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        resourceId:
+          type: integer
+          format: int32
+          minimum: 1
+          description: 対象の拠点IDまたは巡回計画ID。places-refresh では省略し、それ以外では必ず送る。
+    NotificationType:
+      type: string
+      enum: [place-assignment-changed, places-refresh, route-plan-approved, route-plan-returned]
+    LoginInput:
+      type: object
+      required: [loginId, password]
+      additionalProperties: false
+      properties:
+        loginId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: student
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+    UserId:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9007199254740991
+      example: 2
+    UserRole:
+      type: string
+      description: admin は管理者、assignee は担当者。
+      enum: [admin, assignee]
+    User:
+      type: object
+      required: [id, loginId, role, active]
+      properties:
+        id:
+          $ref: '#/components/schemas/UserId'
+        loginId:
+          type: string
+          example: student
+        role:
+          $ref: '#/components/schemas/UserRole'
+        active:
+          type: boolean
+          example: true
+    CreateUserInput:
+      type: object
+      required: [loginId, password]
+      additionalProperties: false
+      properties:
+        loginId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z0-9._-]+$'
+          example: berlin
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+    AssigneeId:
+      type: integer
+      format: int64
+      nullable: true
+      minimum: 1
+      maximum: 9007199254740991
+      description: 担当者のユーザーID。未割り当てはnull。
+      example: 2
+    AssignmentInput:
+      type: object
+      required: [assigneeId]
+      additionalProperties: false
+      properties:
+        assigneeId:
+          $ref: '#/components/schemas/AssigneeId'
+    AssignmentChange:
+      type: object
+      required: [id, previousAssigneeLoginId, newAssigneeLoginId, actorLoginId, changedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        previousAssigneeLoginId:
+          type: string
+          nullable: true
+          example: null
+        newAssigneeLoginId:
+          type: string
+          nullable: true
+          example: berlin
+        actorLoginId:
+          type: string
+          example: student
+        changedAt:
+          type: string
+          format: date-time
+          description: 担当変更が行われた時刻。
+    PlaceId:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 2147483647
+      example: 1
+    Category:
+      type: string
+      description: sightseeing は観光、nature は自然、food は食事。
+      enum: [sightseeing, nature, food]
+      example: sightseeing
+    PlaceMapFields:
+      type: object
+      required: [name, category, longitude, latitude]
+      properties:
+        name:
+          type: string
+          description: 場所の名前。Unicodeの空白文字のみの値は400になります。
+          minLength: 1
+          maxLength: 80
+          pattern: '[^\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]'
+          example: ブランデンブルク門
+        category:
+          $ref: '#/components/schemas/Category'
+        longitude:
+          type: number
+          format: double
+          description: 経度（度）。
+          minimum: -180
+          maximum: 180
+          example: 13.3777
+        latitude:
+          type: number
+          format: double
+          description: 緯度（度）。背景地図のWebメルカトル表示範囲に合わせます。
+          minimum: -85.051129
+          maximum: 85.051129
+          example: 52.5163
+    Memo:
+      type: string
+      description: 場所のメモ。メモがない場合は空文字を指定します。
+      maxLength: 500
+      example: ベルリン観光の初日に訪れたい
+    PlaceInput:
+      allOf:
+        - $ref: '#/components/schemas/PlaceMapFields'
+        - type: object
+          required: [memo]
+          properties:
+            memo:
+              $ref: '#/components/schemas/Memo'
+    PlaceSummary:
+      allOf:
+        - $ref: '#/components/schemas/PlaceMapFields'
+        - type: object
+          required: [id, assigneeId]
+          properties:
+            id:
+              $ref: '#/components/schemas/PlaceId'
+            assigneeId:
+              $ref: '#/components/schemas/AssigneeId'
+    Place:
+      allOf:
+        - $ref: '#/components/schemas/PlaceSummary'
+        - type: object
+          required: [memo]
+          properties:
+            memo:
+              $ref: '#/components/schemas/Memo'
+    AreaId:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 2147483647
+      example: 1
+    AreaETag:
+      type: string
+      pattern: '^"area-[1-9][0-9]*-v[1-9][0-9]*"$'
+      example: '"area-1-v1"'
+    AreaPolygon:
+      type: object
+      description: EPSG:4326のGeoJSON Polygon。外周は1本で、3〜200頂点と閉点からなります。
+      required: [type, coordinates]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum: [Polygon]
+        coordinates:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: array
+            minItems: 4
+            maxItems: 201
+            items:
+              type: array
+              description: 経度（±180度）、緯度（±85.051129度）の順です。
+              minItems: 2
+              maxItems: 2
+              items:
+                type: number
+                format: double
+    AreaName:
+      type: string
+      minLength: 1
+      maxLength: 80
+      pattern: '[^\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]'
+    AreaInput:
+      type: object
+      required: [name, assigneeId, geometry]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/AreaName'
+        assigneeId:
+          $ref: '#/components/schemas/UserId'
+        geometry:
+          $ref: '#/components/schemas/AreaPolygon'
+    Area:
+      type: object
+      required: [id, name, assigneeId, geometry]
+      properties:
+        id:
+          $ref: '#/components/schemas/AreaId'
+        name:
+          $ref: '#/components/schemas/AreaName'
+        assigneeId:
+          $ref: '#/components/schemas/UserId'
+        geometry:
+          $ref: '#/components/schemas/AreaPolygon'
+    RoutePlanId:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 2147483647
+      example: 1
+    RoutePlanETag:
+      type: string
+      pattern: '^"route-plan-[1-9][0-9]*-v[1-9][0-9]*"$'
+      example: '"route-plan-1-v1"'
+    RoutePlanName:
+      type: string
+      minLength: 1
+      maxLength: 80
+      pattern: '[^\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]'
+    RoutePlanStatus:
+      type: string
+      description: 下書き（draft）、申請中（submitted）、承認済み（approved）。
+      enum: [draft, submitted, approved]
+    RoutePlanPlaceIds:
+      type: array
+      description: 訪問順の拠点ID。重複は不可。下書きでは空の配列も指定できます。
+      uniqueItems: true
+      items:
+        $ref: '#/components/schemas/PlaceId'
+      example: [1, 3, 2]
+    RoutePlanInput:
+      type: object
+      required: [name, placeIds]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: '#/components/schemas/RoutePlanName'
+        placeIds:
+          $ref: '#/components/schemas/RoutePlanPlaceIds'
+    RoutePlanSummary:
+      type: object
+      required: [id, name, creatorId, status]
+      properties:
+        id:
+          $ref: '#/components/schemas/RoutePlanId'
+        name:
+          $ref: '#/components/schemas/RoutePlanName'
+        creatorId:
+          $ref: '#/components/schemas/UserId'
+        status:
+          $ref: '#/components/schemas/RoutePlanStatus'
+    RoutePlan:
+      allOf:
+        - $ref: '#/components/schemas/RoutePlanSummary'
+        - type: object
+          required: [placeIds, history]
+          properties:
+            placeIds:
+              $ref: '#/components/schemas/RoutePlanPlaceIds'
+            history:
+              type: array
+              description: 成功した状態遷移を新しい順に返します。
+              items:
+                $ref: '#/components/schemas/RoutePlanChange'
+    RoutePlanChange:
+      type: object
+      required: [previousStatus, newStatus, actorLoginId, changedAt]
+      properties:
+        previousStatus:
+          $ref: '#/components/schemas/RoutePlanStatus'
+        newStatus:
+          $ref: '#/components/schemas/RoutePlanStatus'
+        actorLoginId:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [INVALID_INPUT, INVALID_CREDENTIALS, UNAUTHENTICATED, INVALID_ORIGIN, FORBIDDEN, PLACE_NOT_FOUND, USER_NOT_FOUND, LOGIN_ID_TAKEN, AREA_NOT_FOUND, area_version_mismatch, ROUTE_PLAN_NOT_FOUND, route_plan_state_conflict, route_plan_version_mismatch, PLACE_IN_ROUTE_PLAN]
+        message:
+          type: string
+        fieldErrors:
+          type: object
+          description: |
+            入力欄ごとのエラーです。キーはリクエストの項目名、値はその欄に表示する理由です。
+            JSONの形式やパスなど、入力欄に対応しないエラーだけの場合は省略します。
+          additionalProperties:
+            type: string
+  requestBodies:
+    RoutePlanInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RoutePlanInput'
+          example:
+            name: 拠点の定期巡回
+            placeIds: [1, 3, 2]
+    AreaInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AreaInput'
+          example:
+            name: ベルリン中心部
+            assigneeId: 2
+            geometry:
+              type: Polygon
+              coordinates: [[[13.35, 52.50], [13.41, 52.50], [13.38, 52.54], [13.35, 52.50]]]
+    PlaceInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PlaceInput'
+          example:
+            name: ブランデンブルク門
+            category: sightseeing
+            longitude: 13.3777
+            latitude: 52.5163
+            memo: ベルリン観光の初日に訪れたい
+  responses:
+    RoutePlanWithETag:
+      description: 巡回計画の詳細と現在の版。
+      headers:
+        ETag:
+          $ref: '#/components/headers/RoutePlanETag'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RoutePlan'
+    InvalidRoutePlanInput:
+      description: パス、If-Match、リクエストボディ、または訪問先が不正です。選択できる拠点は、管理者の場合は登録済みの全拠点、担当者の場合は自分の担当拠点です。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_INPUT
+            message: 入力内容を確認してください。
+            fieldErrors:
+              placeIds: 選択できない拠点が含まれています。
+    RoutePlanNotFoundResponse:
+      description: 指定した巡回計画が見つかりません。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: ROUTE_PLAN_NOT_FOUND
+            message: 指定した巡回計画が見つかりません。
+    RoutePlanStateConflictResponse:
+      description: 現在の状態では操作できません。更新と申請は下書き、承認と差し戻しは申請中のみ可能です。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: route_plan_state_conflict
+            message: 現在の状態ではこの操作を実行できません。
+    RoutePlanVersionMismatchResponse:
+      description: If-Match が現在の版と一致しません。詳細を取得し直してください。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: route_plan_version_mismatch
+            message: 別の画面でこの巡回計画が更新されました。
+    PlaceInRoutePlanResponse:
+      description: 巡回計画で使用中の拠点は削除できません。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: PLACE_IN_ROUTE_PLAN
+            message: 巡回計画で使用中の拠点は削除できません。
+    AreaWithETag:
+      description: 担当エリアの詳細と現在の版。
+      headers:
+        ETag:
+          $ref: '#/components/headers/AreaETag'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Area'
+    InvalidAreaInput:
+      description: パス、If-Match、リクエストボディのいずれかが不正です。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_INPUT
+            message: 入力内容を確認してください。
+            fieldErrors:
+              geometry: 外周の辺が交差しています。
+    AreaNotFound:
+      description: 指定した担当エリアが見つかりません。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: AREA_NOT_FOUND
+            message: 指定した担当エリアが見つかりません。
+    Unauthorized:
+      description: ログインしていないか、セッションが期限切れまたは失効しています。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: UNAUTHENTICATED
+            message: ログインしてください。
+    InvalidOrigin:
+      description: 更新リクエストの Origin が欠落しているか、許可されていません。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_ORIGIN
+            message: このオリジンからの更新は許可されていません。
+    Forbidden:
+      description: この操作に必要な権限がありません。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: FORBIDDEN
+            message: この操作に必要な権限がありません。
+    WriteForbidden:
+      description: 操作権限がないか、更新リクエストの Origin が欠落または許可されていません。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            forbidden:
+              value:
+                code: FORBIDDEN
+                message: この操作に必要な権限がありません。
+            invalidOrigin:
+              value:
+                code: INVALID_ORIGIN
+                message: このオリジンからの更新は許可されていません。
+    BadRequest:
+      description: パス、クエリ、リクエストボディのいずれかが不正です。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: INVALID_INPUT
+            message: 検索条件が正しくありません。
+    InvalidPlaceInput:
+      description: URLまたはリクエストボディが不正です。入力欄に対応する問題は fieldErrors で返します。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalidFields:
+              summary: 緯度が範囲外でメモが未指定の場合
+              value:
+                code: INVALID_INPUT
+                message: 入力内容を確認してください。
+                fieldErrors:
+                  latitude: -85.051129 以上 85.051129 以下の数値を入力してください。
+                  memo: 必須項目です。
+            invalidBody:
+              summary: JSONの形式が不正な場合
+              value:
+                code: INVALID_INPUT
+                message: リクエストボディを application/json のJSONオブジェクトで送信してください。
+    NotFound:
+      description: 指定したIDの場所が見つかりません。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: PLACE_NOT_FOUND
+            message: 指定した場所が見つかりません。
