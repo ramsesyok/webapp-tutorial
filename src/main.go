@@ -53,6 +53,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	go handler.imports.run(context.Background())
 	server := &http.Server{
 		Addr:              listenAddr,
 		Handler:           handler,
@@ -62,8 +63,13 @@ func main() {
 	log.Fatal(server.ListenAndServe())
 }
 
-func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bool) (http.Handler, error) {
-	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel7)
+type tutorialHandler struct {
+	http.Handler
+	imports *placeImportAPI
+}
+
+func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bool) (*tutorialHandler, error) {
+	spec, err := openapi3.NewLoader().LoadFromData(assets.OpenAPILevel8)
 	if err != nil {
 		return nil, fmt.Errorf("load OpenAPI: %w", err)
 	}
@@ -72,6 +78,7 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 	}
 	session := sessionAPI{db: db, secureCookie: secureCookie}
 	events := newEventHub()
+	imports := &placeImportAPI{db: db, events: events, wake: make(chan struct{}, 1)}
 	validate := middleware.OapiRequestValidatorWithOptions(spec, &middleware.Options{
 		SilenceServersWarning: true, // The spec uses the relative server URL /api.
 		Options: openapi3filter.Options{
@@ -87,13 +94,15 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 		areaAPI
 		routePlanAPI
 		eventAPI
+		*placeImportAPI
 	}{
-		placeAPI:     placeAPI{db: db, events: events},
-		sessionAPI:   session,
-		userAPI:      userAPI{db: db},
-		areaAPI:      areaAPI{db: db},
-		routePlanAPI: routePlanAPI{db: db, events: events},
-		eventAPI:     eventAPI{session: session, events: events},
+		placeAPI:       placeAPI{db: db, events: events},
+		sessionAPI:     session,
+		userAPI:        userAPI{db: db},
+		areaAPI:        areaAPI{db: db},
+		routePlanAPI:   routePlanAPI{db: db, events: events},
+		eventAPI:       eventAPI{session: session, events: events},
+		placeImportAPI: imports,
 	}
 	apiRoutes := HandlerWithOptions(api, StdHTTPServerOptions{
 		BaseURL:     "/api",
@@ -102,7 +111,7 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 			badRequest(w, err.Error())
 		},
 	})
-	apiRoutes = prepareAPIRequests(allowedOrigins, apiRoutes)
+	apiRoutes = prepareAPIRequests(allowedOrigins, http.MaxBytesHandler(apiRoutes, 4<<20))
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiRoutes)
@@ -114,11 +123,11 @@ func newHandler(db *sql.DB, dist fs.FS, allowedOrigins []string, secureCookie bo
 	})
 	mux.HandleFunc("GET /swagger/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml")
-		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel7))
+		http.ServeContent(w, r, "openapi.yaml", time.Time{}, bytes.NewReader(assets.OpenAPILevel8))
 	})
 	mux.Handle("GET /swagger/", v5emb.New(spec.Info.Title, "/swagger/openapi.yaml", "/swagger/"))
 	mux.Handle("/", spaHandler(dist))
-	return mux, nil
+	return &tutorialHandler{Handler: mux, imports: imports}, nil
 }
 
 func spaHandler(dist fs.FS) http.Handler {
