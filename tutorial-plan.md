@@ -62,6 +62,8 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 **完了条件**　一覧の2ページ目を表示しても地図には表示範囲内の拠点が残る。地図を続けて動かしても、最後に止めた範囲の結果が表示される。
 
+[レベル7の演習課題](docs/level7.md)には、画面単位のコード分割を試す任意の発展課題もある。
+
 ### レベル8　CSVで拠点台帳を入出力する
 
 管理者がCSVを読み込み、登録予定の座標を地図でプレビューする。まず全行を検証して行番号付きのエラーを表示する。修正後の一括登録は非同期ジョブに渡し、進捗・結果を表示する。登録結果は同じ列構成のCSVとして出力する。
@@ -76,7 +78,7 @@ OpenLayersの `Draw` で単一の多角形を描き、`Modify` で頂点を追�
 
 ## レベルごとのバックエンド改修プラン（講師向け）
 
-**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分で、レベル7以降のバックエンドは計画段階である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜6のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)、[レベル5](schema/level5/openapi.yaml)、[レベル6](schema/level6/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
+**レベルNにはメジャー番号Nの実行ファイルを配布する。** 以下は各版で初めて必要になる差分で、レベル8以降のバックエンドは計画段階である。レベル0はリリース `v0.1.0` とその[OpenAPI定義](schema/openapi.yaml)を基準にする。レベル1〜7のバックエンドは、それぞれ[レベル1](schema/level1/openapi.yaml)、[レベル2](schema/level2/openapi.yaml)、[レベル3](schema/level3/openapi.yaml)、[レベル4](schema/level4/openapi.yaml)、[レベル5](schema/level5/openapi.yaml)、[レベル6](schema/level6/openapi.yaml)、[レベル7](schema/level7/openapi.yaml)のOpenAPI定義をコード生成とSwagger UIに使う。ここでいう版番号はGitHubの配布タグを指す。
 
 各ZIPには該当タグから作った実行ファイル、README、`schema/openapi.yaml` を同梱する。各版のOpenAPIからGoコードを生成し、Swagger UIにもその版の定義を載せる。先の課題専用のAPI・テーブルは、その課題を導入する版で追加する。実行ファイルは版別のフォルダで起動し、各レベルの初期データでSQLiteを作成する。以下のAPI例は共通の接頭辞 `/api` を省略している。
 

@@ -9,7 +9,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"strings"
 )
 
 type placeAPI struct {
@@ -33,48 +32,6 @@ func readAccessiblePlace(r *http.Request, db rowQuerier, id PlaceId) (Place, err
 		return Place{}, errForbidden
 	}
 	return place, nil
-}
-
-func (api placeAPI) ListPlaces(w http.ResponseWriter, r *http.Request, params ListPlacesParams) {
-	var keyword string
-	if params.Q != nil {
-		keyword = strings.TrimSpace(*params.Q)
-	}
-	var category Category
-	if params.Category != nil {
-		category = *params.Category
-	}
-
-	user := requestSession(r).user
-	// SQLite lower() folds ASCII, and instr() treats characters such as % literally.
-	rows, err := api.db.QueryContext(r.Context(), `
-		SELECT id, name, category, longitude, latitude, assignee_id
-		FROM places
-		WHERE (? = '' OR instr(lower(name), lower(?)) > 0 OR instr(lower(memo), lower(?)) > 0)
-		  AND (? = '' OR category = ?)
-		  AND (? OR assignee_id = ?)
-		ORDER BY id
-	`, keyword, keyword, keyword, category, category, user.Role == Admin, user.Id)
-	if err != nil {
-		databaseError(w, err)
-		return
-	}
-	defer rows.Close()
-
-	places := []PlaceSummary{}
-	for rows.Next() {
-		var place PlaceSummary
-		if err := rows.Scan(&place.Id, &place.Name, &place.Category, &place.Longitude, &place.Latitude, &place.AssigneeId); err != nil {
-			databaseError(w, err)
-			return
-		}
-		places = append(places, place)
-	}
-	if err := rows.Err(); err != nil {
-		databaseError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, places)
 }
 
 func (api placeAPI) GetPlace(w http.ResponseWriter, r *http.Request, id PlaceId) {

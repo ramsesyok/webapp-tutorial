@@ -129,9 +129,9 @@ func TestLevel1DatabaseMigration(t *testing.T) {
 	}
 	cookie := loginForTest(t, handler, nil)
 	response := apiRequest(handler, http.MethodGet, "/api/places", "", "", cookie)
-	var places []PlaceSummary
+	var places PlacePage
 	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &places) != nil ||
-		len(places) != 1 || places[0].Id != 4 || places[0].Name != "レベル1の拠点" {
+		places.Total != 1 || len(places.Items) != 1 || places.Items[0].Id != 4 || places.Items[0].Name != "レベル1の拠点" {
 		t.Fatalf("unexpected places after migration: %d %s", response.Code, response.Body)
 	}
 }

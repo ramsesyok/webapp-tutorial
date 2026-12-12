@@ -48,9 +48,9 @@ func TestLevel3AssignmentLifecycle(t *testing.T) {
 	assignment := fmt.Sprintf(`{"assigneeId":%d}`, assignee.Id)
 	disablePath := fmt.Sprintf("/users/%d/disabled", assignee.Id)
 
-	var places []PlaceSummary
+	var places PlacePage
 	readAPIResponse(t, send(cookie, "GET", "/places", ""), http.StatusOK, &places)
-	if places == nil || len(places) != 0 {
+	if places.Items == nil || places.Total != 0 {
 		t.Fatalf("want empty place list, got %+v", places)
 	}
 	for _, op := range []struct{ method, path, body string }{
@@ -77,11 +77,11 @@ func TestLevel3AssignmentLifecycle(t *testing.T) {
 	}
 	readAPIResponse(t, send(admin, "PUT", "/places/1/assignee", assignment), http.StatusOK, &place)
 	readAPIResponse(t, send(cookie, "GET", "/places", ""), http.StatusOK, &places)
-	if len(places) != 1 || places[0].Id != 1 {
+	if places.Total != 1 || len(places.Items) != 1 || places.Items[0].Id != 1 {
 		t.Fatalf("unexpected assigned places %+v", places)
 	}
 	readAPIResponse(t, send(cookie, "GET", "/places?q=動物園", ""), http.StatusOK, &places)
-	if len(places) != 0 {
+	if places.Total != 0 {
 		t.Fatalf("search returned unassigned places %+v", places)
 	}
 	readAPIResponse(t, send(cookie, "GET", "/places/1", ""), http.StatusOK, &place)

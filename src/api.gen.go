@@ -207,6 +207,14 @@ type PlaceMapFields struct {
 	Name string `json:"name"`
 }
 
+// PlacePage defines model for PlacePage.
+type PlacePage struct {
+	Items    []PlaceSummary `json:"items"`
+	Page     int            `json:"page"`
+	PageSize int            `json:"pageSize"`
+	Total    int            `json:"total"`
+}
+
 // PlaceSummary defines model for PlaceSummary.
 type PlaceSummary struct {
 	// AssigneeId 担当者のユーザーID。未割り当てはnull。
@@ -303,6 +311,12 @@ type UserId = int64
 // UserRole admin は管理者、assignee は担当者。
 type UserRole string
 
+// PlaceCategory sightseeing は観光、nature は自然、food は食事。
+type PlaceCategory = Category
+
+// PlaceKeyword defines model for PlaceKeyword.
+type PlaceKeyword = string
+
 // RoutePlanIfMatch defines model for RoutePlanIfMatch.
 type RoutePlanIfMatch = RoutePlanETag
 
@@ -362,12 +376,31 @@ type UpdateAreaParams struct {
 
 // ListPlacesParams defines parameters for ListPlaces.
 type ListPlacesParams struct {
-	// Q 名前またはメモの部分一致です。検索語の前後の空白を取り除き、
-	// 英字の大文字と小文字を区別しません。空文字や空白のみの場合はキーワードによる絞り込みを行いません。
-	Q *string `form:"q,omitempty" json:"q,omitempty"`
+	// Q 名前またはメモの部分一致。前後の空白を除き、英字の大文字と小文字を区別しません。
+	Q *PlaceKeyword `form:"q,omitempty" json:"q,omitempty"`
 
-	// Category カテゴリの完全一致。すべてのカテゴリを対象にする場合は、このパラメータを省略します。
-	Category *Category `form:"category,omitempty" json:"category,omitempty"`
+	// Category カテゴリの完全一致。省略すると全カテゴリが対象です。
+	Category *PlaceCategory `form:"category,omitempty" json:"category,omitempty"`
+
+	// Page 先頭を1とするページ番号。
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize 1ページの最大件数。
+	PageSize *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
+// ListPlacePinsParams defines parameters for ListPlacePins.
+type ListPlacePinsParams struct {
+	// Q 名前またはメモの部分一致。前後の空白を除き、英字の大文字と小文字を区別しません。
+	Q *PlaceKeyword `form:"q,omitempty" json:"q,omitempty"`
+
+	// Category カテゴリの完全一致。省略すると全カテゴリが対象です。
+	Category *PlaceCategory `form:"category,omitempty" json:"category,omitempty"`
+
+	// Bbox EPSG:4326 の「西経度,南緯度,東経度,北緯度」。境界を含みます。
+	// 日付変更線をまたぐ場合は西経度が東経度より大きくなります。
+	// 全経度の場合は -180 と 180 を指定します。
+	Bbox string `form:"bbox" json:"bbox"`
 }
 
 // UpdateRoutePlanParams defines parameters for UpdateRoutePlan.
@@ -444,6 +477,9 @@ type ServerInterface interface {
 	// 場所を登録する
 	// (POST /places)
 	CreatePlace(w http.ResponseWriter, r *http.Request)
+	// 地図の表示範囲内のピンを取得する
+	// (GET /places/pins)
+	ListPlacePins(w http.ResponseWriter, r *http.Request, params ListPlacePinsParams)
 	// 場所を削除する
 	// (DELETE /places/{placeId})
 	DeletePlace(w http.ResponseWriter, r *http.Request, placeId PlaceId)
@@ -689,6 +725,22 @@ func (siw *ServerInterfaceWrapper) ListPlaces(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", r.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "pageSize", r.URL.Query(), &params.PageSize)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListPlaces(w, r, params)
 	}))
@@ -711,6 +763,62 @@ func (siw *ServerInterfaceWrapper) CreatePlace(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreatePlace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPlacePins operation middleware
+func (siw *ServerInterfaceWrapper) ListPlacePins(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPlacePinsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "q", r.URL.Query(), &params.Q)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "category", r.URL.Query(), &params.Category)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		return
+	}
+
+	// ------------- Required query parameter "bbox" -------------
+
+	if paramValue := r.URL.Query().Get("bbox"); paramValue != "" {
+
+	} else {
+		siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bbox"})
+		return
+	}
+
+	err = runtime.BindQueryParameter("form", true, true, "bbox", r.URL.Query(), &params.Bbox)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bbox", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPlacePins(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1434,6 +1542,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc("GET "+options.BaseURL+"/events", wrapper.StreamEvents)
 	m.HandleFunc("GET "+options.BaseURL+"/places", wrapper.ListPlaces)
 	m.HandleFunc("POST "+options.BaseURL+"/places", wrapper.CreatePlace)
+	m.HandleFunc("GET "+options.BaseURL+"/places/pins", wrapper.ListPlacePins)
 	m.HandleFunc("DELETE "+options.BaseURL+"/places/{placeId}", wrapper.DeletePlace)
 	m.HandleFunc("GET "+options.BaseURL+"/places/{placeId}", wrapper.GetPlace)
 	m.HandleFunc("PUT "+options.BaseURL+"/places/{placeId}", wrapper.UpdatePlace)

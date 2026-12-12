@@ -15,6 +15,7 @@ JavaやC++などの開発経験があり、React公式クイックスタート�
 | [4](level4.md) | 担当エリアの描画・検証、編集競合 | [OpenAPI](../schema/level4/openapi.yaml)・[実装例](../examples/orval/level4/README.md) |
 | [5](../tutorial-plan.md#レベル5巡回経路を作り承認を受ける) | 訪問順と経路線の連動、計画の申請・承認・差し戻し | [OpenAPI](../schema/level5/openapi.yaml)・[Orval実装例](../examples/orval/level5/README.md) |
 | [6](level6.md) | 担当変更と承認結果のSSE通知、再接続 | [OpenAPI](../schema/level6/openapi.yaml)・[Orval実装例](../examples/orval/level6/README.md) |
+| [7](level7.md) | 拠点一覧のページング、地図の範囲検索、クラスタ表示 | [OpenAPI](../schema/level7/openapi.yaml)・[Orval実装例](../examples/orval/level7/README.md) |
 
 演習では、講師が配布する各レベルのGoバックエンドとOpenAPI定義を使う。バックエンドは自分のPCで起動する。レベル0〜4ではOrval版とHey API版で同じ操作を試せる。
 
